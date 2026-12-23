@@ -13,7 +13,7 @@ jobs:
     concurrency:
       group: ${{ github.workflow }}:${{ github.ref }}:validate
       cancel-in-progress: true
-    uses: matt-riley/matt-riley-ci/.github/workflows/ci.yml@8526bf82dbe51e5c0f5db5a2fe7ad09b03a60107 # v4.3.0
+    uses: matt-riley/matt-riley-ci/.github/workflows/ci.yml@73f1684bb6cf66addb5e70c3985271385ef83468 # v4.3.0
     with:
       install-tools: python node
       install: true
