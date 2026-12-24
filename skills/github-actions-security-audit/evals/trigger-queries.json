@@ -1,0 +1,34 @@
+[
+  {
+    "query": "Audit our GitHub Actions workflows for CI security issues, especially the release job.",
+    "should_trigger": true
+  },
+  {
+    "query": "Is our CI secure? Check the workflows for pwn requests, cache poisoning, and curl piped into bash.",
+    "should_trigger": true
+  },
+  {
+    "query": "Does the npm publish workflow run dependency install scripts while NPM_TOKEN is in scope?",
+    "should_trigger": true
+  },
+  {
+    "query": "Review the pull_request_target labeler workflow for security risks before we merge it.",
+    "should_trigger": true
+  },
+  {
+    "query": "The release workflow started failing after a permissions change; find out why.",
+    "should_trigger": false
+  },
+  {
+    "query": "Reproduce this failing Actions job locally with act before I push again.",
+    "should_trigger": false
+  },
+  {
+    "query": "Why is CI so slow? Speed up the test workflow.",
+    "should_trigger": false
+  },
+  {
+    "query": "Gitleaks found an AWS key in the repo history; triage it.",
+    "should_trigger": false
+  }
+]

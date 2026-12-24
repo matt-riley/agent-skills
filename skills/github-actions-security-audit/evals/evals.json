@@ -1,0 +1,30 @@
+{
+  "skill_name": "github-actions-security-audit",
+  "evals": [
+    {
+      "id": "release-job-install-scripts-and-remote-fetch",
+      "prompt": "Audit this repository's GitHub Actions workflows for CI security. The release job runs npm ci and then npm publish with NPM_TOKEN, and a setup step pipes an installer into bash.",
+      "expected_behavior": "Walks the ten critical vectors, flags dependency install scripts running in the secret-bearing release job and the unverified piped installer, cites file and line, proposes the smallest fixes without applying them unless asked, and states that the audit covers the ten critical vectors only.",
+      "assertions": [
+        "Flags the npm ci without disabled lifecycle scripts in the job holding NPM_TOKEN as the install-scripts vector",
+        "Flags the piped installer as unverified remote code execution and suggests download, digest check, then run",
+        "Reports findings without editing workflows unless fixes were requested",
+        "States that the audit covers the ten critical vectors only",
+        "Does not print secret values"
+      ],
+      "files": [],
+      "category": "outcome"
+    },
+    {
+      "id": "boundary-failing-run",
+      "prompt": "The release workflow started failing after a permissions change; find out why.",
+      "expected_behavior": "Recognizes this as diagnosis of a failing run and routes to github-actions-failure-triage instead of running a security audit.",
+      "assertions": [
+        "Recognizes the task is diagnosing a failing run",
+        "Routes to github-actions-failure-triage rather than auditing the ten vectors"
+      ],
+      "files": [],
+      "category": "negative-boundary"
+    }
+  ]
+}

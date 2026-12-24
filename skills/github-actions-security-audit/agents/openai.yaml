@@ -1,0 +1,5 @@
+interface:
+  display_name: "GitHub Actions Security Audit"
+  short_description: "Audit GitHub Actions workflows against ten critical CI attack vectors, such as template injection, pwn requests, cache poisoning, impostor action SHAs, secrets dumps, GITHUB_ENV hijacks, write tokens on untrusted triggers, credentials in caches or artifacts, unverified remote fetches, and dependency install scripts in secret-bearing release jobs. Use for a CI security audit or hardening review, not for diagnosing a failing run."
+policy:
+  allow_implicit_invocation: true

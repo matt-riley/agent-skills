@@ -439,6 +439,16 @@
         }
       ]
     },
+    "skills/github-actions-security-audit": {
+      "package-name": "github-actions-security-audit",
+      "skip-github-release": true,
+      "extra-files": [
+        {
+          "type": "generic",
+          "path": "SKILL.md"
+        }
+      ]
+    },
     "skills/github-cli-pr-workflow": {
       "package-name": "github-cli-pr-workflow",
       "skip-github-release": true,

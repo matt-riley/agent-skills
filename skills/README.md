@@ -74,6 +74,7 @@ Load them only when the current harness exposes those tools; otherwise surface t
 
 - `github-actions-failure-triage` — diagnose existing failing GitHub Actions runs with evidence-first minimal fixes
 - `github-actions-local-repro` — reproduce a GitHub Actions failure locally using act, Docker, or shell isolation
+- `github-actions-security-audit` — audit workflows against ten critical CI attack vectors, including unverified remote fetches and install scripts in secret-bearing release jobs
 - `goreleaser-release-pipeline` — configure and operate a GoReleaser release pipeline with artifacts and changelogs
 - `ci-images` — local CI parity and image-publishing workflows
 
@@ -181,6 +182,7 @@ Load them only when the current harness exposes those tools; otherwise surface t
 | HTTP request/response, auth, or endpoint contract testing | `testing-workflows` + `http-api` | Keep the default testing loop and layer the HTTP specialist |
 | handler changes that must stay aligned with an OpenAPI spec | `http-api` | Spec/code synchronization is the main risk |
 | a failing GitHub Actions run, job, or check | `github-actions-failure-triage` | Evidence-first CI diagnosis is the main task |
+| a GitHub Actions security audit or hardening review | `github-actions-security-audit` | Ten critical CI attack vectors, not failing-run diagnosis |
 | CI image or local CI parity checks | `ci-images` | Focuses on CI/publishing workflows rather than app tests |
 | a security or privacy guardrail review on auth, logging, or sensitive endpoints | `security-basics` | Cross-cutting safety review is the primary need |
 | a database migration workflow (schema change, index, constraint) | `database-migrations` | Migration create/apply/rollback is the main risk |
@@ -258,6 +260,7 @@ Keep these boundaries crisp instead of broadening nearby skills:
 - `agent-governance` owns runtime policy and trust enforcement; keep it separate from `security-basics`, which owns static auth and data-exposure guardrails.
 - `code-intelligence` is a routing overlay that ensures LSP is used when available; it should not be selected as the primary skill for work that has a more specific match.
 - `testing-workflows` owns Go build failures, toolchain mismatches, and CI-parity issues; `go-cli-development` owns CLI project structure, subcommand patterns, goreleaser, and Homebrew distribution — building vs authoring are different concerns.
+- `github-actions-security-audit` owns security audits of GitHub Actions workflows; keep it separate from `github-actions-failure-triage`, which diagnoses a failing run, job, or check.
 - `go-docker-builds` owns production Dockerfiles for Go services; `docker-compose-dev` owns local multi-service development stacks — production images vs local dev environments are different workflows.
 
 ## Layering notes
