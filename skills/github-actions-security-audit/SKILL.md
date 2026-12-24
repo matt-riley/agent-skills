@@ -3,7 +3,7 @@ name: github-actions-security-audit
 description: "Audit GitHub Actions workflows against ten critical CI attack vectors, such as template injection, pwn requests, cache poisoning, impostor action SHAs, secrets dumps, GITHUB_ENV hijacks, write tokens on untrusted triggers, credentials in caches or artifacts, unverified remote fetches, and dependency install scripts in secret-bearing release jobs. Use for a CI security audit or hardening review, not for diagnosing a failing run."
 license: GNU GPL v3
 metadata:
-  version: 1.0.0 # x-release-please-version
+  version: 1.1.0 # x-release-please-version
   category: ci
   audience: general-coding-agent
   maturity: draft
