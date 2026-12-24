@@ -15,7 +15,7 @@ jobs:
       contents: write
       issues: write
       pull-requests: write
-    uses: matt-riley/matt-riley-ci/.github/workflows/release-please.yml@8526bf82dbe51e5c0f5db5a2fe7ad09b03a60107 # v4.3.0
+    uses: matt-riley/matt-riley-ci/.github/workflows/release-please.yml@73f1684bb6cf66addb5e70c3985271385ef83468 # v4.3.0
     with:
       config-file: release-please-config.json
       manifest-file: .release-please-manifest.json
@@ -189,7 +189,7 @@ jobs:
     permissions:
       contents: read
       packages: write
-    uses: matt-riley/matt-riley-ci/.github/workflows/release-publish-npm.yml@8526bf82dbe51e5c0f5db5a2fe7ad09b03a60107 # v4.3.0
+    uses: matt-riley/matt-riley-ci/.github/workflows/release-publish-npm.yml@73f1684bb6cf66addb5e70c3985271385ef83468 # v4.3.0
     with:
       ref: ${{ needs.release.outputs.tag_name }}
       node-version: "26"
