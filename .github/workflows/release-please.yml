@@ -11,6 +11,11 @@ permissions:
 
 jobs:
   release:
+    needs: tag-skill-versions
+    # Still run when tagging is skipped (workflow_dispatch). Do not run if tagging
+    # failed, because release-please would then see missing skill tags and could
+    # open a duplicate release PR.
+    if: ${{ !cancelled() && (needs.tag-skill-versions.result == 'success' || needs.tag-skill-versions.result == 'skipped') }}
     permissions:
       contents: write
       issues: write
@@ -22,14 +27,17 @@ jobs:
     secrets:
       token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
 
+  # Skill tags must exist before release-please looks for each skill's latest
+  # release. release-please finds it by the tag named after the manifest
+  # version, and skills use skip-github-release, so release-please never
+  # creates those tags itself. Tagging afterwards made it treat an already
+  # released skill as unreleased and open a duplicate release PR (#56 after #55).
   tag-skill-versions:
     name: Tag skill versions
-    needs: release
     if: ${{ github.event_name == 'push' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      pull-requests: write
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -161,6 +169,23 @@ jobs:
           subprocess.check_call(['git', 'push', 'origin', *created])
           print('Pushed tags:', ', '.join(created))
           PY
+
+  mark-release-prs-tagged:
+    name: Mark merged release PRs as tagged
+    needs: [release, tag-skill-versions]
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.release.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - name: Fetch tags
+        run: git fetch --force --tags origin
 
       - name: Mark merged release PRs as tagged
         env:
