@@ -39,7 +39,7 @@ The path is relative to this skill's directory, so resolve it from there. Exit c
 2. Keep the manifest in source control beside the package, include it in the PR and document regeneration for operators.
 3. Add verification to the existing CI pipeline before deployment, as in [CI integration](references/ci-integration.md). Fail on `MISSING`, `MODIFIED` or `UNTRACKED` files.
 4. On every upgrade, run `integrity.py audit <plugin-dir>` to list unpinned dependencies: without exact pins, two installs can pull different code. It does not look up vulnerabilities, so also run the ecosystem's tool, such as `npm audit` or `pip-audit`.
-5. Before release, run `integrity.py gate <plugin-dir>`. It requires verified integrity, all required files (`--require FILE`) and pinned dependencies.
+5. Before release, run `integrity.py gate <plugin-dir>`. It requires verified integrity, all required files (`--require FILE`) and pinned dependencies. The gate reads manifests, not lockfiles, so a range such as `^1.2.0` fails even when a lockfile pins it. That is deliberate: a package installed from its manifest ignores your lockfile. Pin the version; do not skip the gate.
 
 ## Outputs
 

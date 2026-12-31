@@ -47,6 +47,15 @@ class GroupTests(unittest.TestCase):
         self.assertEqual([(i["file"], i["line"]) for i in items], [("src/a.ts", 4), ("C:\\a (b)\\x.ts", 1)])
         self.assertEqual(unknown, 0)
 
+    def test_pretty_code_frames_and_summary_table_are_expected(self):
+        text = ("\x1b[96msrc/a.ts\x1b[0m:\x1b[93m10\x1b[0m:\x1b[93m7\x1b[0m - \x1b[91merror\x1b[0m\x1b[90m TS2322: \x1b[0mbad\n\n"
+                "\x1b[7m10\x1b[0m const x = makeId();\n\x1b[7m  \x1b[0m \x1b[91m      ~\x1b[0m\n"
+                "\x1b[7m...\x1b[0m \n\x1b[7m14\x1b[0m \n\nFound 2 errors in 2 files.\n\n"
+                "Errors  Files\n     1  src/a.ts:10\n     1  src/b.ts:2\n")
+        items, unknown = gte.parse(text)
+        self.assertEqual((len(items), unknown), (1, 0))
+        self.assertEqual(gte.parse("npm warn something\n")[1], 1)
+
     def test_global_error_is_config(self):
         _, report = self.run_cli("error TS5023: Unknown compiler option 'x'.\n" + SAMPLE)
         self.assertEqual(report["groups"][0]["tier"], "config")

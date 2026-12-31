@@ -90,6 +90,8 @@ class IntegrityTests(unittest.TestCase):
         self.write("requirements.txt", "# note\n-r other.txt\nexact==1.2\nhashed==1.0 \\\n  --hash=sha256:ab\n"
                    "marked==1.0; python_version < '3.9'\nrange>=1,<2\nbare\nwild==1.*\nextra[x]==2.0\n")
         self.assertEqual(self.packages(), {"range", "bare", "wild"})
+        self.assertIn("requirements.txt: included file was not followed: -r other.txt",
+                      integrity.audit(self.root)["not_checked"])
 
     @unittest.skipIf(sys.version_info < (3, 11), "tomllib needs Python 3.11")
     def test_audit_pyproject(self):
@@ -107,6 +109,21 @@ class IntegrityTests(unittest.TestCase):
             "remote": {"url": "https://x.test"}}}))
         self.assertEqual(self.packages(), {"latest", "bare", "image"})
         self.assertEqual(len(integrity.audit(self.root)["not_checked"]), 2)
+
+    def test_audit_mcp_checks_every_installed_package_and_nothing_else(self):
+        self.write(".mcp.json", json.dumps({"mcpServers": {
+            "partial": {"command": "npx", "args": ["@scope/pkg@1.2"]},
+            "wildcard": {"command": "npx", "args": ["@scope/pkg@1.2.x"]},
+            "mixed": {"command": "npx", "args": ["-p", "unpinned", "-p", "pinned@1.2.3", "run-it"]},
+            "argument": {"command": "npx", "args": ["-y", "pkg", "/data/x@1.2.3"]},
+            "with": {"command": "uvx", "args": ["--with", "extra", "tool==1.2.3"]},
+            "both": {"command": "npx", "args": ["--package=a@1.2.3", "-p", "b@2.0.0", "cmd"]},
+            "python": {"command": "uvx", "args": ["--python", "3.12", "--from", "tool==1.2", "cmd"]},
+            "spec": {"command": "pipx", "args": ["run", "--spec", "tool==1.2.3", "cmd"]},
+            "server-option": {"command": "npx", "args": ["pkg@1.2.3", "-p", "8080"]}}}))
+        found = [(f["package"], f["version"]) for f in integrity.audit(self.root)["findings"]]
+        self.assertEqual(found, [("partial", "@scope/pkg@1.2"), ("wildcard", "@scope/pkg@1.2.x"),
+                                 ("mixed", "unpinned"), ("argument", "pkg"), ("with", "extra")])
 
     def test_gate(self):
         self.assertEqual(self.run_cli("gate")[0], 1)

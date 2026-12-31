@@ -88,6 +88,11 @@ def signing_key(value, fmt, repo):
     public = path if path.suffix == ".pub" else Path(f"{path}.pub")
     if public.is_file():
         result["fingerprint"] = fingerprint(public.read_text(errors="replace"))
+    if path.is_file():
+        own = fingerprint(path.read_text(errors="replace"))
+        # Given a public key file, ssh-keygen also tries the private key beside it (NAME.pub -> NAME).
+        result["fingerprint"] = own or result["fingerprint"]
+        result["private_key_on_disk"] = own is None or (path.suffix == ".pub" and path.with_suffix("").is_file())
     return result
 
 
@@ -149,10 +154,10 @@ def diagnose(repo=".", environ=None, runner=run):
             problems.append("user.signingKey names a file that does not exist")
         if not uses_1password:
             agent = agent_state(key, environ, runner)
-            on_disk = key["kind"] == "key file" and key["exists"]
-            if key["kind"] == "literal public key" and agent["status"] != "ok":
+            needs_agent = key["kind"] == "literal public key" or key.get("private_key_on_disk") is False
+            if needs_agent and agent["status"] != "ok":
                 problems.append(f"the key must come from the agent, but {agent['status']}")
-            elif agent.get("holds_signing_key") is False and not on_disk:
+            elif needs_agent and agent.get("holds_signing_key") is False:
                 problems.append("the agent does not hold the configured signing key")
     not_checked = ["whether a signature can be made: retry the signed Git command"]
     if uses_1password:

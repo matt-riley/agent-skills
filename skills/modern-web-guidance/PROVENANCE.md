@@ -10,7 +10,7 @@ The guide content in this skill's `references/` directory is derived from:
 
 ## Modifications (per Apache-2.0 §4(b))
 
-Each reference was condensed from the upstream guides: generic explanation, repeated guidance, and near-duplicate samples were removed, and cross-references added. Browser-support and Baseline statements are unchanged.
+Each reference was condensed from the upstream guides: generic explanation, repeated guidance, and near-duplicate samples were removed, and cross-references added. Browser-support and Baseline statements are unchanged, except that `references/css.md` now lists the browsers that support anchor positioning; upstream said none did.
 
 - `references/css.md`: from `guides/css/css.md` and `guides/css-layout/css-layout.md`.
 - `references/html.md`: from `guides/html/html.md`.

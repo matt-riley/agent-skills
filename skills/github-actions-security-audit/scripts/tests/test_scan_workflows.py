@@ -178,5 +178,23 @@ class ScanTests(unittest.TestCase):
             self.assertEqual(sw.main([tmp]), 2)
 
 
+class PinLookupTests(unittest.TestCase):
+    def status(self, comparison):
+        def fetch(path):
+            if "/compare/" in path:
+                return comparison
+            return {"default_branch": "main"}, None
+        return sw.verify_pin("owner/action", "a" * 40, fetch)[0]
+
+    def test_failed_comparison_is_unverified_not_a_finding(self):
+        for error in ("gh request failed", "TimeoutExpired"):
+            self.assertEqual(self.status((None, error)), "unverified")
+
+    def test_unrelated_or_diverged_commit_is_off_default_branch(self):
+        self.assertEqual(self.status((None, "not-found")), "off-default-branch")
+        self.assertEqual(self.status(({"status": "diverged"}, None)), "off-default-branch")
+        self.assertEqual(self.status(({"status": "behind"}, None)), "on-default-branch")
+
+
 if __name__ == "__main__":
     unittest.main()

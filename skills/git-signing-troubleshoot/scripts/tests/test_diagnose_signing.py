@@ -109,6 +109,21 @@ class DiagnoseTests(unittest.TestCase):
         self.config("user.signingKey", "~/none.pub")
         self.assertIn("user.signingKey names a file that does not exist", self.diagnose()["problems"])
 
+    def test_public_key_file_needs_agent_unless_private_key_is_beside_it(self):
+        self.config("gpg.format", "ssh")
+        self.config("gpg.ssh.program", self.program("signer"))
+        self.config("user.signingKey", str(self.root / "id.pub"))
+        (self.root / "id.pub").write_text(PUBLIC)
+        self.assertEqual(self.diagnose()["problems"], ["the key must come from the agent, but SSH_AUTH_SOCK is not set"])
+        holds = self.agent(f"256 {PRINT} x (ED25519)\n")
+        self.assertEqual(self.diagnose(holds)["problems"], [])
+
+        def other(command, cwd=None):
+            return (0, "256 SHA256:other x (ED25519)\n") if command[0] == "ssh-add" else ds.run(command, cwd)
+        self.assertIn("the agent does not hold the configured signing key", self.diagnose(other)["problems"])
+        (self.root / "id").write_text("private key placeholder")
+        self.assertEqual(self.diagnose(other)["problems"], [])
+
     def test_output_never_contains_key_or_comment(self):
         self.config("gpg.format", "ssh")
         self.config("user.signingKey", PUBLIC)

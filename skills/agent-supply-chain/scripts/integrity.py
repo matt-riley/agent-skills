@@ -161,7 +161,7 @@ def audit_requirement(source, line):
     yield finding(source, name, spec, "pin with == or a full commit", "HIGH" if bare else "MEDIUM")
 
 
-def audit_requirements(path):
+def audit_requirements(path, notes):
     text = re.sub(r"\\\n", " ", path.read_text(encoding="utf-8"))
     for line in text.splitlines():
         line = re.sub(r"(?:^|\s)#.*$", "", line).strip()
@@ -170,6 +170,8 @@ def audit_requirements(path):
             if "://" not in line or FULL_SHA.search(line):
                 continue
             yield finding(path.name, line, line, "pin a full commit")
+        elif re.match(r"(?:-r|-c|--requirement|--constraint)\b", line):
+            notes.append(f"{path.name}: included file was not followed: {line}")
         elif line and not line.startswith("-"):
             yield from audit_requirement(path.name, line)
 
@@ -204,6 +206,41 @@ def audit_pyproject(path):
                 yield finding(path.name, name, version or "unversioned", "pin an exact version or full commit")
 
 
+PYTHON_LAUNCHERS = ("uvx", "pipx")
+# Options that name a package to install, and other options that take a value.
+PACKAGE_OPTIONS = {"npm": ("-p", "--package"), "python": ("--from", "--with", "--spec")}
+VALUE_OPTIONS = {"npm": ("-c", "--call", "--registry"), "python": ("-p", "--python", "--index", "--index-url", "--default-index")}
+
+
+def launcher_packages(ecosystem, args):
+    """Return the packages a launcher installs, leaving out arguments for the server itself."""
+    packages, command, main_named = [], None, False
+    words = iter(args)
+    for word in words:
+        option, equals, value = word.partition("=")
+        if option in PACKAGE_OPTIONS[ecosystem]:
+            packages.append(value if equals else next(words, ""))
+            main_named = main_named or option != "--with"
+        elif option in VALUE_OPTIONS[ecosystem]:
+            if not equals:
+                next(words, "")
+        elif not word.startswith("-") and word not in ("dlx", "run", "exec"):
+            command = word
+            break
+    if not main_named:
+        packages.insert(0, command or "unknown package")
+    return packages
+
+
+def launcher_pinned(ecosystem, package):
+    if FULL_SHA.search(package):
+        return True
+    if ecosystem == "python":
+        return bool(re.search(r".(?:@|==)\d+(?:\.\d+)+[\w.+-]*$", package))
+    name, _, version = package.rpartition("@")
+    return bool(name and EXACT_NPM.match(version))
+
+
 def audit_mcp(path, notes):
     """Check packages that MCP launchers download at start-up."""
     for name, server in (load_json(path).get("mcpServers") or {}).items():
@@ -213,23 +250,22 @@ def audit_mcp(path, notes):
             if not any("@sha256:" in arg for arg in args):
                 yield finding(path.name, name, "docker image", "pin the image by @sha256 digest")
             continue
-        if command not in ("npx", "bunx", "uvx", "pipx", "pnpm", "yarn"):
+        if command not in ("npx", "bunx", "pnpm", "yarn", *PYTHON_LAUNCHERS):
             notes.append(f"{path.name}: server {name} runs {command or 'a remote URL'}; its version was not checked")
             continue
-        words = [arg for arg in args if not arg.startswith("-") and arg not in ("dlx", "run", "exec")]
-        words += [arg.split("=", 1)[1] for arg in args if arg.startswith(("--package=", "--from="))]
-        if any(re.search(r".(?:@|==)\d+\.\d+[\w.+-]*$", word) or FULL_SHA.search(word) for word in words):
-            continue
-        package = words[0] if words else "unknown package"
-        severity = "HIGH" if "@latest" in package or not re.search(r".@", package) else "MEDIUM"
-        yield finding(path.name, name, package, "pin the package to an exact version", severity)
+        ecosystem = "python" if command in PYTHON_LAUNCHERS else "npm"
+        for package in launcher_packages(ecosystem, args):
+            if launcher_pinned(ecosystem, package):
+                continue
+            severity = "HIGH" if "@latest" in package or not re.search(r".[@=<>~]", package) else "MEDIUM"
+            yield finding(path.name, name, package, "pin the package to an exact version", severity)
 
 
 def audit(root):
     findings, notes, files = [], [], []
     readers = [("package.json", audit_package_json), ("pyproject.toml", audit_pyproject),
                (".mcp.json", lambda path: audit_mcp(path, notes))]
-    readers += [(path.name, audit_requirements) for path in sorted(root.glob("requirements*.txt"))]
+    readers += [(path.name, lambda path: audit_requirements(path, notes)) for path in sorted(root.glob("requirements*.txt"))]
     for name, reader in readers:
         if (root / name).is_file():
             files.append(name)

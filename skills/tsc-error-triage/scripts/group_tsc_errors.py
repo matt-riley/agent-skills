@@ -31,6 +31,8 @@ LOCATED = re.compile(
 GLOBAL = re.compile(r"^error (?P<code>TS\d+): (?P<message>.*)$")
 QUOTED = re.compile(r"'([^']+)'")
 SUMMARY = re.compile(r"^Found \d+ errors?\b")
+# Pretty output also prints numbered source lines, "..." for skipped lines and a table header.
+PRETTY = re.compile(r"^(?:\d+(?:\s.*)?|\.\.\.|Errors\s+Files)$")
 
 TIERS = ("config", "syntax", "module", "declaration", "contract", "leaf")
 MODULE = {1192, 1259, 1479, 2305, 2306, 2307, 2497, 2613, 2614, 2616, 2688, 2691, 2724, 2732, 2792, 2834, 2835, 7016}
@@ -55,7 +57,7 @@ def parse(text):
         line = ANSI.sub("", raw).rstrip()
         match = LOCATED.match(line) or GLOBAL.match(line)
         if not match:
-            if line and not line[0].isspace() and not SUMMARY.match(line):
+            if line and not line[0].isspace() and not SUMMARY.match(line) and not PRETTY.match(line):
                 unknown += 1
             continue
         part = match.groupdict()

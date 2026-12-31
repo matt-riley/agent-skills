@@ -203,6 +203,7 @@ def cmd_build(args):
         'gods': gods,
         'surprises': surprises,
         'questions': questions,
+        'directed': args.directed,
     })
     if graph.number_of_nodes() == 0:
         print('ERROR: Graph is empty - extraction produced no nodes.')
@@ -220,7 +221,7 @@ def cmd_label(args):
     from graphify.analyze import suggest_questions
     from graphify.build import build_from_json
     from graphify.report import generate
-    graph = build_from_json(extraction)
+    graph = build_from_json(extraction, directed=True) if analysis.get('directed') else build_from_json(extraction)
     communities = {int(k): v for k, v in analysis['communities'].items()}
     cohesion = {int(k): v for k, v in analysis['cohesion'].items()}
     questions = suggest_questions(graph, communities, labels)
@@ -287,8 +288,9 @@ def cmd_update_detect(args):
 def cmd_update_merge(args):
     """Back up graph.json, then merge the new extraction into it."""
     incremental = read('.graphify_incremental.json')
-    if not incremental.get('new_total', 0) and not (OUT / '.graphify_extract.json').exists():
-        write('.graphify_extract.json', empty())  # deletions only: nothing to insert, just prune
+    if not incremental.get('new_total', 0):
+        # Deletions only: just prune. An interrupted run may have left an old extraction behind.
+        write('.graphify_extract.json', empty())
     extraction = read('.graphify_extract.json')
     if not (OUT / 'graph.json').exists():
         sys.exit('error: graphify-out/graph.json is missing - run a full build first')

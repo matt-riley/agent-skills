@@ -14,7 +14,8 @@ not detect:
 The YAML reader is line-based. It handles block and flow mappings, sequences
 and block scalars, and lists anything else (such as anchors) under "incomplete".
 
-Exit codes: 0 no candidates, 1 candidates or incomplete parsing, 2 error.
+Exit codes: 0 nothing to review, 1 candidates, hardening items or incomplete
+parsing, 2 error.
 """
 
 from __future__ import annotations
@@ -611,6 +612,9 @@ def verify_pin(name, sha, fetch=gh_json):
     if error:
         return "unverified", error
     compared, error = fetch(f"{repo}/compare/{info['default_branch']}...{sha}")
+    if error and error != "not-found":
+        return "unverified", f"branch comparison: {error}"
+    # A 404 here means the commit shares no history with the default branch.
     if not error and compared.get("status") in ("behind", "identical"):
         return "on-default-branch", "commit is in the default branch history"
     return "off-default-branch", "commit exists but may be from a fork; match it to a release tag"

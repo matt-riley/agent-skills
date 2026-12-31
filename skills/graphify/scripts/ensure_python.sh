@@ -55,6 +55,8 @@ case "${1:-}" in
                     || "$PYTHON" -m pip install graphifyy -q --break-system-packages 2>&1 | tail -3
             fi
         fi
+        # The installers are piped through tail, so check the result, not their exit code.
+        "$PYTHON" -c "import graphify" 2>/dev/null || { echo "error: could not install graphifyy" >&2; exit 1; }
         write_marker "$PYTHON" || exit 1
         # `graphify update` without arguments reads the scan root from here.
         echo "$ROOT" > graphify-out/.graphify_root
