@@ -13,74 +13,38 @@ metadata:
 
 ## Use this skill when
 
-- The task changes generator inputs such as SQL, proto, OpenAPI, templates, or generator config.
-- Build/test output points at stale generated packages, missing generated types, or outdated artifacts.
-- You need to verify whether generated output should be refreshed, checked in, or left to CI/runtime generation.
+SQL, proto, OpenAPI, templates or generator config changed; builds suggest stale or missing generated types; or output ownership is unclear.
 
 ## Do not use this skill when
 
-- The request is to design a schema/spec/template format from scratch rather than run the repo's generator workflow.
-- The task is a generic explanation of code generation.
-- The failing area has no generator-backed inputs and no stale-generation symptoms.
+Skip conceptual questions, from-scratch spec design and unrelated failures without generator-backed changes or stale-output symptoms.
 
 ## Inputs to gather
 
-- Which generators the repo uses and what inputs feed them.
-- The canonical generation command(s): wrapper target, script, or direct CLI.
-- Repo contract for outputs:
-  - generated files committed to Git
-  - generated locally for validation but ignored in Git
-  - regenerated in CI/runtime from source inputs
-- Validation path: diff check, `check-generated` script, build/test target, or CI job.
+Map changed inputs to their generators, pinned versions, canonical commands, output paths and validation checks.
 
 ## First move
 
-Inspect the repo's build docs, CI workflow, and `.gitignore` before regenerating or committing anything. Detect whether generated output is checked in, ignored, or only rebuilt in CI/runtime.
+Inspect build docs, CI and `.gitignore` before regenerating or committing. Determine **per generator** whether outputs are tracked, ignored locally or rebuilt only in CI/runtime.
 
 ## Workflow
 
-1. Identify the real generation entrypoints.
-   - Prefer repo wrappers such as `make generate`, `task generate`, or checked-in scripts.
-   - If wrappers are absent, locate the exact generator command for each tool (`sqlc generate`, `templ generate`, `buf generate`, `protoc`, etc.).
-
-2. Regenerate only when it matches the repo contract.
-   - Run generation after changing generator-backed inputs or when failures point to stale output.
-   - If the repo uses multiple generators, run only the affected ones unless the wrapper target is the canonical path.
-
-3. Branch on output handling.
-   - **Committed output:** regenerate, inspect the diff, and keep the generated changes with the source changes.
-   - **Ignored or CI-only output:** regenerate locally when needed for validation, but do not commit ignored artifacts unless the repo explicitly expects snapshots.
-   - **Mixed repos:** follow per-generator rules; some outputs may be committed while others are ephemeral.
-
-4. If tooling is missing or behaving differently, recover safely.
-   - Install or invoke the pinned tool version the repo expects.
-   - Check generator config, tool versions, and source inputs before blaming generated files.
-
-5. Run the repo's follow-on checks.
-   - Use the repo's diff or cleanliness check for generated files.
-   - Build/test the affected area after generation succeeds.
+1. Prefer repo wrappers (`make generate`, `task generate`, checked-in scripts). Otherwise locate the exact CLI invocation (`sqlc generate`, `templ generate`, `buf generate`, `protoc`).
+2. Regenerate for changed inputs or clear stale-output evidence. Run only affected generators unless the canonical wrapper runs them together.
+3. For tracked output, inspect the diff and keep expected changes with their inputs. For ignored or CI/runtime output, regenerate locally only as needed for validation; don't commit artifacts unless the repo explicitly requires snapshots.
+4. For missing tools or surprising diffs, check source inputs, config and tool-version drift. Install or invoke the pinned version the repo expects.
 
 ## Outputs
 
-- The repo's canonical generator entrypoints and output-handling contract (committed, ignored, or mixed) identified for the touched inputs.
-- Regenerated artifacts for the affected generators only, with the resulting diff or clean status inspected against the repo contract.
-- Follow-on build, test, or generated-output checks confirming the regenerated state is valid.
+Report commands, output policy, resulting changes or clean status and follow-on check results.
 
 ## Guardrails
 
-- Never edit generated files by hand; change the generator inputs or config instead.
-- Do not assume `make generate` exists or that one command covers every generator in the repo.
-- Do not assume generated output belongs in Git; check `.gitignore`, CI, and repo docs first.
-- If no generator-backed inputs changed, do not force regeneration as the first move unless the failure clearly points to stale output.
-- Unexpected generated diffs usually mean changed inputs, config drift, or tool-version drift; inspect those before patching outputs.
+Never hand-edit generated files; fix inputs or configuration. Don't assume `make generate` exists, covers every generator or implies tracked output.
 
 ## Validation
 
-- The relevant generation command completes successfully.
-- The diff or status matches the repo contract:
-  - expected generated files changed and are ready to commit, or
-  - ignored/ephemeral output was verified locally without being staged accidentally.
-- Follow-on build/test/check-generated steps pass.
+Confirm generation succeeded. Run the repo's diff, cleanliness or `check-generated` check. Verify expected tracked changes and no accidentally staged ephemeral files, then build/test the affected area.
 
 ## Reference files
 

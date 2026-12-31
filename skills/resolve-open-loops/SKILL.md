@@ -13,69 +13,33 @@ metadata:
 
 # Resolve Open Loops
 
-Use this skill to work through active `open_loop` and `assistant_goal` memories in Lore for the current repository, so the stabilisation-guard stands down and the session can proceed cleanly.
-
 ## Use this skill when
 
-- The stabilisation-guard fired during `onSessionStart` or blocked a tool call with a message ending in "use `/resolve-open-loops` to work through these items".
-- The user explicitly asks to review, triage, or close open loops for the current repo.
-- The user wants a pre-session hygiene pass before starting a large piece of work.
+The stabilisation-guard fires at `onSessionStart` or blocks a tool call with `/resolve-open-loops`, or the user requests a Lore backlog review or pre-session cleanup for this repo.
 
 ## Do not use this skill when
 
-- The goal is to browse or search Lore generally (use `memory_search` directly).
-- The goal is to onboard a new repo's history into Lore (use `lore_onboard`).
-- The session is already unblocked and the user wants to start implementation immediately.
+Use `memory_search` for general questions, `lore_recall` for recent sessions, and `lore_onboard` for new repo history. Skip triage when unblocked and asked to implement immediately.
 
 ## Inputs to gather
 
-**Required before starting**
-
-- Confirmation that Lore is available in the current session (check `memory_status` if unsure).
-- The current repository — Lore's `memory_search` scopes results to it automatically.
-
-**Helpful if present**
-
-- The guard's count from the session-start message (tells you how many items to expect).
-- Any indication from the user whether items in a particular area are already done.
+Confirm Lore availability (`memory_status` if unsure) and current repo (`memory_search` scopes automatically). Note the guard's count and any user-reported completions.
 
 ## First move
 
-Call `memory_search` for both types in parallel and present the combined list before asking the user anything:
+Run both searches in parallel before asking anything:
 
 ```
 memory_search  query="open loops and pending goals"  type="open_loop"     limit=50
 memory_search  query="open loops and pending goals"  type="assistant_goal" limit=50
 ```
 
-If both searches return zero results, tell the user the guard should not fire next session and stop — there is nothing to triage.
-
-## Routing boundary
-
-| Situation | Use this skill? | Route instead |
-| --- | --- | --- |
-| Guard fired — "X active items, use `/resolve-open-loops`" | Yes | — |
-| User says "let's clear the Lore backlog before we start" | Yes | — |
-| User wants to search what Lore knows about a topic | No | `memory_search` directly |
-| User wants to recall recent session history | No | `lore_recall` |
-| Lore is unavailable or not initialised | No | surface the error to the user |
+If both return zero, report that the guard should not fire next session and stop.
 
 ## Workflow
 
-### 1. Retrieve active items
-
-Call `memory_search` twice in parallel — once for each type — to surface the full active list for the current repo:
-
-```
-memory_search  query="open loops and pending goals"  type="open_loop"   limit=50
-memory_search  query="open loops and pending goals"  type="assistant_goal"  limit=50
-```
-
-Present the results as a numbered list grouped by type. For each item show: **id**, **content summary** (first 120 chars), and **scope** (`repo` / `global`).
-
-### 2. Triage each item with the user
-
-Work through items one at a time (or in small thematic groups). For each, ask what resolution applies:
+1. Present a combined numbered list grouped by type, showing **id**, **first 120 characters**, and **scope** (`repo`, `global`, or `transferable`).
+2. Ask the user for each disposition, individually or in small thematic groups. Act only on confirmed items or reviewed, confirmed batches.
 
 | Outcome | Action |
 | --- | --- |
@@ -84,58 +48,27 @@ Work through items one at a time (or in small thematic groups). For each, ask wh
 | **Still open** — genuinely unfinished | Leave it; acknowledge it in context so the user can decide to tackle it now |
 | **Invalid** — stale or wrong scope | `memory_forget id=<id> supersededBy="stale: removed during triage"` |
 
-Never bulk-forget all items without user confirmation. Resolve one item (or one confirmed batch) at a time.
-
-### 3. Confirm guard will stand down
-
-After the triage pass, recheck the count:
-
-```
-memory_search  query="open loops and pending goals"  type="open_loop"   limit=50
-memory_search  query="open loops and pending goals"  type="assistant_goal"  limit=50
-```
-
-If the remaining count is zero, tell the user the guard will not fire next session.  
-If items remain, tell the user how many are left and that the guard will still warn — the user decides whether to continue.
-
-### 4. Optionally save new memories
-
-If the triage revealed something worth retaining (a resolved commitment, a pattern that kept recurring), offer to save it:
+3. Repeat both searches. At zero, report that the guard will stand down next session. Otherwise report the remaining count, explain the guard will still warn, and let the user decide whether to continue.
+4. For a resolved commitment or recurring pattern, offer to save the lesson. Only with user agreement:
 
 ```
 memory_save  content="<what was learned>"  type="commitment"  scope="repo"
 ```
 
-Only save when the user agrees — do not create memories speculatively.
-
-## Outputs
-
-- Open loops closed, handed off, or explicitly deferred with next owner and context.
-- Session or workspace state cleaned of the resolved items.
-
 ## Guardrails
 
-- **Never forget a `global`-scope item** without explicit user confirmation — global memories affect all repositories.
-- **Never bulk-forget** in a single call without the user reviewing the list first.
-- **Keep `supersededBy` human-readable** — a terse phrase like `"resolved: deployed to prod"` beats a raw UUID.
-- If `memory_search` returns Lore unavailable (extension not loaded, db locked), surface the error and stop — do not attempt direct DB access.
-- Items with `scope=transferable` should be treated as read-only during this skill; they were written from another repo and the user should resolve them in context.
+- If Lore is unavailable, uninitialised, or locked, surface the error and stop. Never access the DB directly.
+- Never forget a `global` item without explicit confirmation; it affects every repo. Treat `transferable` items as read-only and resolve them in their originating repo.
+- Keep `supersededBy` human-readable: prefer `resolved: deployed to prod` over a bare UUID.
 
 ## Validation
 
-Confirm each reviewed loop has an explicit disposition, evidence-backed status, and human-readable resolution before reporting the hygiene pass complete.
-
-Smoke test:
-- should trigger: "The guard blocked me again — let's clear those open loops."
-- should trigger: "Before we start, let's do a quick Lore hygiene pass."
-- should not trigger: "Search Lore for everything we know about the auth module." (→ `memory_search` directly)
-- should not trigger: "Onboard this new repo into Lore." (→ `lore_onboard`)
+Account for each reviewed item with an evidence-backed status and clear resolution. Include next owner and context for handoffs or deferrals.
 
 ## Examples
 
-- "The guard fired with 12 items. Walk me through them so we can clear the ones that are done."
-- "I want to do a pre-session sweep of my open goals before starting the refactor."
-- "Half these open loops are stale — help me triage and mark the dead ones."
+- “The guard fired with 12 items. Clear the ones that are done.” → review before forgetting.
+- “Search Lore for what we know about auth.” → `memory_search` directly.
 
 ## Reference files
 

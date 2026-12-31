@@ -15,84 +15,56 @@ metadata:
 
 ## Use this skill when
 
-- Running, extending, or debugging Go unit or integration tests for this project.
-- Tests are failing unexpectedly and the cause is not obvious.
-- A feature change needs appropriate coverage across domain, repository, or handler layers.
-- `go build` or CI fails for environmental reasons: toolchain mismatch, stale `GOROOT`/`GOTOOLDIR`, `govulncheck` stdlib findings, or local-green CI-red.
+Add or debug Go unit and integration tests, diagnose build or toolchain failures, or explain why CI fails on a locally green change.
 
 ## Do not use this skill when
 
-- The main risk is specifically HTTP endpoint behaviour (use `http-api`).
-- Failures clearly stem from stale generated code (use `code-generation` first).
-- The work is database schema change rather than test authoring (use `database-migrations`).
+Use `http-api` for endpoint contracts and auth assertions, `code-generation` first for stale generated inputs, and `database-migrations` for schema changes.
 
 ## Inputs to gather
 
-- The failing test name or the module whose coverage is changing.
-- The entrypoint used by this repository (`make test`, `go test`, or a CI target).
-- Whether integration tests need a live DB and whether its credentials are available.
+Identify the test or module, repo entrypoint (`make test`, `go test`, or CI target), and live DB and credential requirements.
 
 ## First move
 
-- Run the narrowest relevant test target first and read the actual failure output.
-- If compile errors reference generated packages, run `make generate` before re-running.
-
-## Outputs
-
-- A narrow failing-test reproduction and diagnosis, including generator refresh when stale generated inputs are the real cause.
-- New or updated tests for the touched domain, repository, or handler behavior at the correct scope.
-- Broader test-run evidence showing the fix or feature is ready beyond the isolated case.
+Run the narrowest relevant target and capture the failure. If schema, query, or template files changed, run `make generate` before `make test`.
 
 ## Workflow
 
-Use the most specific path for the task; fall through to the debugging sequence when tests fail for unclear reasons. Layer in `http-api` when the problem is specifically endpoint contracts, auth behaviour, or request/response assertions over HTTP.
-
-### Fast paths
-
 ```bash
-make test                           # all tests (may run generation first)
-make test-unit                      # unit tests only
-make test-integration               # integration tests only
+make test                           # all tests (may generate first)
+make test-unit                      # unit tests
+make test-integration               # integration tests
 go test -v -run TestName ./pkg/...  # single test, verbose
 ```
 
 ### Debugging failures
 
-Follow this sequence:
+1. **Build, toolchain, or CI-only:** follow `references/go-build-and-test.md` and `references/go-build-and-test-toolchain-environment-checklist.md` before editing tests. Check `GOROOT`/`GOTOOLDIR` overrides, version mismatches, and `govulncheck` stdlib findings.
+2. **Generated package won't compile:** run `make generate` and retry.
+3. **Single failure:** isolate with `go test -v -run TestName ./path/to/pkg`.
+4. **DB failure:** verify `DATABASE_URL` is set and migrations applied.
+5. **Flakes or order dependence:** look for shared mutable state and `TempDir` cleanup races.
 
-0. **Build, toolchain, or CI-only failure** → follow `references/go-build-and-test.md` and work through `references/go-build-and-test-toolchain-environment-checklist.md` before touching test logic.
-1. **Compile errors in generated packages** → `make generate`, then retry.
-2. **Specific test failure** → `go test -v -run TestName ./path/to/pkg` to isolate.
-3. **DB-related failure in integration tests** → verify `DATABASE_URL` is set and migrations are applied.
-4. **Flaky / order-dependent tests** → check for shared mutable state; each test must be isolated.
+### Feature coverage
 
-### Coverage expectations when adding features
-
-| Layer            | What to test                                                    |
-| ---------------- | --------------------------------------------------------------- |
-| Domain / service | Validation rules and business logic (prefer table-driven tests) |
-| Repository       | Persistence behaviour against a real or in-memory DB            |
-| HTTP handlers    | Status codes, auth enforcement, request/response shapes         |
+- Domain/service: table-driven validation and business rules.
+- Repository: persistence against a real or in-memory DB.
+- HTTP handlers: status codes, auth enforcement, and request/response shapes with `http-api`.
 
 ## Guardrails
 
-- Run `make generate` before `make test` whenever schema, query, or template files changed.
-- Repository tests must work with at least one DB (e.g. SQLite or in-memory). Optional DBs should **skip**, not fail, when unavailable.
-- New features require tests before merging.
-- Tests must be order-independent with no shared mutable state between test cases.
-- Reach for `code-generation` first when failures smell like stale generated inputs rather than test logic.
+New features need tests before merge. Isolate cases so order doesn't matter. Repository tests must work with at least one DB; skip unavailable optional DBs rather than failing.
 
 ## Validation
 
-- Re-run the narrow failing test after each suspected fix before broadening.
-- Run the repository's broader test target before claiming the change is ready.
-- When adding features, confirm new or updated tests cover the touched domain, repository, or handler behavior.
+Rerun the isolated test after each suspected fix, then the broader repo target before claiming readiness. Report reproduction, diagnosis, changed behavior covered, and both results.
 
 ## Examples
 
-- `The domain validation test is failing after I renamed a field — isolate it and show me the fix.`
-- `Add integration tests for the new repository method so it works against both SQLite and Postgres.`
-- `The CI test run is red but I can't reproduce it locally — step me through the debugging sequence.`
+- Isolate a domain test broken by a field rename.
+- Cover a new repository method on SQLite and Postgres.
+- Diagnose a CI failure that won't reproduce locally.
 
 ## Reference files
 

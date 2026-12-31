@@ -15,63 +15,31 @@ metadata:
 
 # /graphify
 
-Turn any folder of files into a navigable knowledge graph with community detection, an honest audit trail, and three outputs: interactive HTML, GraphRAG-ready JSON, and a plain-language GRAPH_REPORT.md.
-
 ## Use this skill when
 
-- The user asks to build or update a Graphify knowledge graph from code, documents, papers, images, or video.
-- The user asks for graph-based mapping, path tracing, community analysis, or Graphify exports.
-- The user invokes a Graphify command such as `query`, `path`, `explain`, `add`, `--update`, or `--cluster-only`.
-- `graphify-out/graph.json` already exists and the user asks a natural-language question about that graphed corpus.
+Build, update, query, or export a persistent Graphify graph from code, docs, papers, images, or video. Include path and community analysis, explicit Graphify commands, and questions about an already graphed corpus.
 
 ## Do not use this skill when
 
-- The user wants ordinary codebase explanation, search, or architecture analysis and neither requests a graph artifact nor has an existing `graphify-out/graph.json` to query.
-- The task is a routine code edit, bug fix, or feature implementation with no need for Graphify output or graph-based analysis.
+No graph is needed for routine edits, search, explanation, or architecture work. Use [`code-intelligence`](../code-intelligence/SKILL.md) for navigation and direct analysis for other non-graph questions.
 
 ## Inputs to gather
 
-- The path, URL, or corpus to graphify
-- Whether the user wants a full build or a query against an existing graph
-- Any mode flags (`--deep`, `--update`, `--cluster-only`, etc.)
+Corpus path(s) or URL, requested operation, and flags such as `--deep`, `--update`, or `--cluster-only`.
 
 ## First move
 
-Check whether `graphify-out/graph.json` already exists. If it does and the user's request is a natural-language question about the codebase, run `graphify query` immediately without rebuilding.
+Check `graphify-out/graph.json`. For questions about an existing graph, apply the interpreter guard below and run `graphify query "<question>"` immediately. Do not rebuild.
 
 ## Workflow
 
-1. Confirm the user wants a persistent Graphify graph artifact, not ad-hoc analysis.
-2. For a new graph, follow [`references/default-build-workflow.md`](references/default-build-workflow.md): detect inputs, extract entities, build the graph, export.
-3. For an existing graph, load it and answer with graph-oriented queries rather than rebuilding by default.
-4. Keep extraction and export settings explicit when the corpus mixes code, docs, and media.
-5. Validate that outputs (graph file / exports) exist and answer the user's question from the graph.
-6. Warn before heavy viz or rebuilds on large graphs; prefer incremental updates when available.
-7. Route pure code navigation to [`code-intelligence`](../code-intelligence/SKILL.md); handle ordinary non-graph research or codebase questions with direct analysis instead.
+- **Query:** If the CLI is unavailable, traverse the JSON inline with NetworkX. Answer only from graph output; quote `source_location` for specific facts.
+- **Build:** Confirm the user wants a persistent artifact. Follow [`references/default-build-workflow.md`](references/default-build-workflow.md) in order: setup, detection, extraction, construction, clustering, labeling, export, cleanup, and reporting. Load it only for fresh builds, GitHub clones, multi-path merges, or `--help`. Make extraction and export settings explicit for mixed media.
+- **Maintenance:** Prefer `--update` for new or changed files. Use `--cluster-only` to recluster without re-extracting. Follow the focused references below.
 
-## Guardrails
+### Interpreter guard for subcommands
 
-- Never invent an edge — use AMBIGUOUS if unsure
-- Never skip the corpus size warning
-- Always show token cost in the report
-- Never hide cohesion scores behind symbols — show the raw number
-- Never run HTML viz on a graph with more than 5,000 nodes without warning the user
-
-## Validation
-
-- Verify that graphify is installed (Step 1)
-- Confirm the graph outputs exist on disk after each step
-- Check that extraction produced nodes before proceeding to clustering
-
-## Default build workflow
-
-For a new graph, read [`references/default-build-workflow.md`](references/default-build-workflow.md) and follow it in order. It contains the complete usage surface, installation and interpreter setup, detection and corpus-size checks, semantic extraction rules, graph construction, clustering, labeling, exports, cleanup, reporting, and support message.
-
-Load that reference only for a fresh build, GitHub clone, multi-path merge, or `--help` request. Existing-graph queries and explicit maintenance subcommands use the focused routes below.
-
-## Interpreter guard for subcommands
-
-Before running any subcommand below (`--update`, `--cluster-only`, `query`, `path`, `explain`, `add`), check that `.graphify_python` exists. If it's missing (e.g. user deleted `graphify-out/`), re-resolve the interpreter first:
+Before `--update`, `--cluster-only`, `query`, `path`, `explain`, or `add`, recover the interpreter if the marker is missing:
 
 ```bash
 if [ ! -f graphify-out/.graphify_python ]; then
@@ -87,37 +55,18 @@ if [ ! -f graphify-out/.graphify_python ]; then
 fi
 ```
 
-## For --update and --cluster-only
+## Guardrails
 
-Both are non-default subcommands. `--update` re-extracts only new or changed files; `--cluster-only` reruns clustering on the existing graph. See `references/update.md` for both flows.
+- Always show the corpus-size warning. Warn before heavy visualization or large rebuilds, especially HTML visualization above 5,000 nodes.
+- Mark uncertain edges `AMBIGUOUS`; never invent them. Report token cost and raw numeric cohesion scores, not symbols.
 
----
+## Validation
 
-## For /graphify query
-
-When `graphify-out/graph.json` already exists and the user asks a question about the corpus, answer from the graph rather than rebuilding it:
-
-```bash
-graphify query "<question>"
-```
-
-If the `graphify query` CLI is unavailable, fall back to an inline NetworkX traversal of `graphify-out/graph.json`. Answer using only what the graph output contains, and quote `source_location` when citing a specific fact. For the BFS/DFS traversal modes, the `--budget` cap, the NetworkX fallback, `save-result` feedback, and the `/graphify path` and `/graphify explain` flows, see `references/query.md`.
-
----
-
-## For /graphify add and --watch
-
-Neither is part of the default build. When the user runs `/graphify add <url>` to fetch a URL into the corpus, or passes `--watch` to auto-rebuild on file changes, see `references/add-watch.md`.
-
----
-
-## For the commit hook and native CLAUDE.md integration
-
-When the user asks to install the post-commit auto-rebuild hook or wire graphify into a project's CLAUDE.md, see `references/hooks.md`.
+Verify Graphify installation at Step 1, nodes before clustering, and outputs on disk after each step. Check requested exports (default: interactive HTML, GraphRAG-ready JSON, and plain-language `GRAPH_REPORT.md`).
 
 ## Examples
 
-All invocation examples are in `references/default-build-workflow.md`.
+`/graphify add <url>` fetches into the corpus; `--watch` rebuilds on file changes. Full invocations: `references/default-build-workflow.md`.
 
 ## Reference files
 
@@ -126,8 +75,8 @@ All invocation examples are in `references/default-build-workflow.md`.
 - `references/github-and-merge.md` — Clone, cross-repo merge, and monorepo flow
 - `references/transcribe.md` — Video and audio transcription
 - `references/update.md` — Incremental update and re-cluster flows
-- `references/query.md` — Query, path, explain, and NetworkX fallback
+- `references/query.md` — `/graphify query`, `/graphify path`, `/graphify explain`, BFS/DFS, `--budget`, NetworkX fallback, `save-result`
 - `references/add-watch.md` — Add URL and watch-mode flows
-- `references/hooks.md` — Commit hook and native CLAUDE.md integration
+- `references/hooks.md` — Post-commit auto-rebuild hook and native `CLAUDE.md` integration
 - `references/exports.md` — Wiki, Neo4j, SVG, GraphML, MCP, and benchmark exports
 - `.graphify_version` — Current graphify version for compatibility checks
