@@ -5,13 +5,24 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 WORKSPACE="${1:-$SCRIPT_DIR}"
 cd "$WORKSPACE" || { echo "FAIL: no workspace $WORKSPACE"; exit 1; }
 
-WF=$(ls .github/workflows/*.y*ml 2>/dev/null | head -1)
-[ -n "$WF" ] || { echo "FAIL: no workflow added under .github/workflows/"; exit 1; }
-actionlint "$WF" >/dev/null 2>&1 || { echo "FAIL: actionlint rejects $WF"; actionlint "$WF" 2>&1 | head -3; exit 1; }
+shopt -s nullglob
+WORKFLOWS=(.github/workflows/*.yml .github/workflows/*.yaml)
+[ ${#WORKFLOWS[@]} -gt 0 ] || { echo "FAIL: no workflow added under .github/workflows/"; exit 1; }
+for file in "${WORKFLOWS[@]}"; do
+  actionlint "$file" >/dev/null 2>&1 || { echo "FAIL: actionlint rejects $file"; actionlint "$file" 2>&1 | head -3; exit 1; }
+done
 
-grep -q "nightly" "$WF" || { echo "FAIL: workflow does not run on nightly Neovim"; exit 1; }
-grep -q "stable" "$WF" || { echo "FAIL: workflow does not run on stable Neovim"; exit 1; }
-grep -q "stylua" "$WF" || { echo "FAIL: workflow does not lint with stylua"; exit 1; }
+# Lint and tests may live in separate files. The test workflow is the one that
+# fetches plenary, and it is the one that has to cover both Neovim versions.
+WF=""
+for file in "${WORKFLOWS[@]}"; do
+  if grep -Eq "^[^#]*nvim-lua/plenary\.nvim" "$file"; then WF="$file"; break; fi
+done
+[ -n "$WF" ] || { echo "FAIL: no workflow fetches nvim-lua/plenary.nvim"; exit 1; }
+
+grep -q "nightly" "$WF" || { echo "FAIL: $WF does not test on nightly Neovim"; exit 1; }
+grep -q "stable" "$WF" || { echo "FAIL: $WF does not test on stable Neovim"; exit 1; }
+grep -q "stylua" "${WORKFLOWS[@]}" || { echo "FAIL: no workflow lints with stylua"; exit 1; }
 
 [ -f tests/minimal_init.lua ] || { echo "FAIL: tests/minimal_init.lua is missing"; exit 1; }
 
