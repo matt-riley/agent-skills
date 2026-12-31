@@ -169,5 +169,62 @@ class ValidateSkillsRegressionTests(unittest.TestCase):
             self.assertTrue(any("must be a boolean" in error for error in errors))
 
 
+    def make_skill_docs(self, root, files):
+        for rel, text in files.items():
+            path = root / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text)
+
+    def test_support_doc_links_resolve_from_the_doc_itself(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            self.make_skill_docs(root, {"references/a.md": "", "references/b.md": ""})
+            doc = root / "references" / "a.md"
+            valid = (
+                "[b](b.md#part) [web](https://example.com) [here](#top)\n"
+                "```md\n[sample](missing.md)\n```\n"
+            )
+            errors = []
+            VALIDATOR.validate_support_doc_links(doc, valid, errors)
+            self.assertEqual(errors, [])
+            VALIDATOR.validate_support_doc_links(doc, "[b](references/b.md)", errors)
+            self.assertTrue(any("broken relative link: references/b.md" in e for e in errors))
+
+    def test_activation_headings_are_rejected_only_in_references(self):
+        root = Path("skill")
+        body = "## Use this skill when\n"
+        errors = []
+        VALIDATOR.validate_no_activation_headings(root, root / "assets" / "template.md", body, errors)
+        self.assertEqual(errors, [])
+        VALIDATOR.validate_no_activation_headings(root, root / "references" / "old.md", body, errors)
+        self.assertTrue(any("activation headings" in e for e in errors))
+
+    def test_duplicate_paragraphs_across_docs_are_rejected(self):
+        long_text = " ".join(f"word{i}" for i in range(VALIDATOR.DUPLICATE_MIN_WORDS))
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            self.make_skill_docs(root, {
+                "SKILL.md": f"{long_text}\n\nshort line\n",
+                "references/a.md": "short line\n",
+            })
+            errors = []
+            VALIDATOR.validate_duplicate_paragraphs(root, errors)
+            self.assertEqual(errors, [])
+            (root / "references" / "a.md").write_text(f"{long_text}\n")
+            VALIDATOR.validate_duplicate_paragraphs(root, errors)
+            self.assertTrue(any("duplicated from SKILL.md" in e for e in errors))
+
+    def test_python_script_syntax_errors_are_rejected(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            self.make_skill_docs(root, {"scripts/ok.py": "x = 1\n"})
+            errors = []
+            VALIDATOR.validate_scripts(root, errors)
+            self.assertEqual(errors, [])
+            (root / "scripts" / "bad.py").write_text("def broken(:\n")
+            VALIDATOR.validate_scripts(root, errors)
+            self.assertTrue(any("python syntax check failed" in e for e in errors))
+
+
 if __name__ == "__main__":
     unittest.main()

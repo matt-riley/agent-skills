@@ -1,74 +1,14 @@
 # Query patterns for session-store-history
 
-Use this file when you need to decide **which `session_store` tables to query**, how to expand a concept into keywords, or how to combine FTS with structured filters.
-
 ## Table choice by question type
 
-### "What did I work on recently?"
-
-Start with:
-
-- `sessions`
-- `turns`
-
-Pattern:
-
-- Filter by `timestamp` or `created_at`
-- Order descending by time
-- Prefer `turn_index = 0` for the original ask when you need the task headline
-
-### "Have I worked on X before?"
-
-Start with:
-
-- `search_index`
-- `turns`
-- `checkpoints`
-
-Pattern:
-
-- Expand `X` into synonyms, abbreviations, and related failure words
-- Use `MATCH 'term1 OR term2 OR term3'`
-- Add `LIKE` filters for broader substring matching when exact tokenization may miss a result
-
-### "How did I handle X?"
-
-Start with:
-
-- `search_index`
-- `checkpoints`
-- `turns`
-
-Pattern:
-
-- Search broadly for the concept
-- Pull the surrounding checkpoint summary or assistant response
-- Extract the approach rather than just listing sessions
-
-### "Which session changed file Y?"
-
-Start with:
-
-- `session_files`
-- `sessions`
-
-Pattern:
-
-- Filter `session_files.file_path LIKE '%Y%'`
-- Join back to `sessions` for repo, branch, and timestamp
-- Pull related turns only after you identify candidate sessions
-
-### "Which PR / issue / commit was tied to Z?"
-
-Start with:
-
-- `session_refs`
-- `sessions`
-
-Pattern:
-
-- Filter `ref_type` and `ref_value` when they are known
-- If the ref is only hinted at indirectly, search turns or checkpoints for the concept first, then inspect refs for the matching sessions
+| Question | Tables | Pattern |
+| --- | --- | --- |
+| What did I work on recently? | `sessions`, `turns` | Filter on `timestamp` or `created_at`, newest first. `turn_index = 0` holds the original ask |
+| Have I worked on X before? | `search_index`, `turns`, `checkpoints` | Expand X, use `MATCH 'term1 OR term2'`, then `LIKE` where tokenization may miss |
+| How did I handle X? | `search_index`, `checkpoints`, `turns` | Search broadly, then extract the approach from the checkpoint or answer, not just a session list |
+| Which session changed file Y? | `session_files`, `sessions` | Filter `file_path LIKE '%Y%'` and join for repo, branch and time. Read turns only for candidate sessions |
+| Which PR, issue or commit was tied to Z? | `session_refs`, `sessions` | Filter `ref_type` and `ref_value`. If the ref is unknown, search turns or checkpoints first |
 
 ## Query expansion rules
 

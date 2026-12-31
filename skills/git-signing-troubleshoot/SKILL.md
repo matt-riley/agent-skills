@@ -32,9 +32,16 @@ Retry the actual authorized signed operation (`git commit`, `git tag -s` or `git
 
 ## Workflow
 
-1. Before changing config, read `git config --get gpg.format` and `git config --get gpg.ssh.program`. Check for local overrides if unexpected. Verify the configured signer exists at that exact path; restore only the intended trusted path if wrong.
-2. For 1Password, check the desktop app is open and unlocked and SSH agent integration is enabled. `op-ssh-sign: failed to fill whole buffer` indicates app/agent interop: ask the user to unlock the app and confirm agent settings.
-3. If the path exists but the app can't service requests, inspect the SSH agent environment. If key metadata is necessary, request only non-secret fields: `op item get "<item>" --fields title,id`.
+1. Before changing config, run the read-only diagnosis (path relative to this skill's directory, so resolve it from there):
+
+   ```bash
+   python3 scripts/diagnose_signing.py <repo>
+   ```
+
+   It reports `gpg.format`, `gpg.ssh.program` and related settings with the scope that sets each, whether the signer exists at that path, and SSH agent state, without printing keys. Without Python, read `git config --get gpg.format` and `git config --get gpg.ssh.program`, then check that path. The retried Git command, not this report, decides whether signing works.
+2. Restore only the intended trusted path if the signer path is wrong. Surface a repo-local override that conflicts with global config.
+3. For 1Password, check the desktop app is open and unlocked and SSH agent integration is enabled. `op-ssh-sign: failed to fill whole buffer` indicates app/agent interop: ask the user to unlock the app and confirm agent settings.
+4. If key metadata is necessary, request only non-secret fields: `op item get "<item>" --fields title,id`.
 
 ## Outputs
 
@@ -56,4 +63,5 @@ After a fix, confirm trusted settings and executable path, then retry the same s
 
 ## Reference files
 
-- [`references/op-ssh-sign-diagnostics.md`](references/op-ssh-sign-diagnostics.md) — command sequences, agent states, false negatives and stop conditions.
+- [`scripts/diagnose_signing.py`](scripts/diagnose_signing.py) — read-only config, signer and agent report; `--help` lists what it cannot see.
+- [`references/op-ssh-sign-diagnostics.md`](references/op-ssh-sign-diagnostics.md) — symptoms, fixes, false negatives and stop conditions.

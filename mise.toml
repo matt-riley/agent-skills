@@ -3,12 +3,13 @@ python = "3.15"
 node = "26"
 
 [tasks.install]
-description = "Install the Python dependencies for the catalog validators"
-run = "python -m pip install --disable-pip-version-check -r requirements-dev.txt"
+description = "Install the Node and Python dependencies for the catalog validators"
+run = "npm run validate:setup"
 
 [tasks.test]
-description = "Validate the skills catalog and check skill versions match the release manifest"
+description = "Validate the skills catalog, run its tests, and check skill versions match the release manifest"
 run = """
 npm run validate
+npm run test:validators
 python _shared/sync-skill-versions.py --check
 """

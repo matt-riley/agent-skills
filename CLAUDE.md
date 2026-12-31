@@ -22,7 +22,7 @@ Run from the repo root.
 
 ```bash
 npm run validate          # python _shared/validate-skills.py skills — primary repo-wide check
-npm run test:validators   # authoring-contract regression tests (node + python unittest); needs `npm run validate:setup` once
+npm run test:validators   # authoring-contract and bundled skill-script tests (node + python unittest); needs `npm run validate:setup` once
 npm run link:user          # bash scripts/link-user-skills.sh — symlink skills/ into ~/.agents/skills and ~/.copilot/skills
 ```
 
@@ -52,7 +52,10 @@ This is the thing that actually enforces catalog consistency. When editing a ski
   - `## Examples`
   - `## Reference files`
 - Inter-skill links (`../<name>/SKILL.md`) must point at a skill that exists.
-- Support files under `references/`, `scripts/`, `assets/` must be linked from `SKILL.md`.
+- Support files under `references/`, `scripts/`, `assets/` must be linked from `SKILL.md`. Relative links inside them must resolve from the file they are in.
+- `references/` must not contain `## Use this skill when` or `## Do not use this skill when`: they load after activation, so routing belongs in `SKILL.md`.
+- A paragraph of 25 or more words must not appear in more than one of a skill's `SKILL.md` and reference files.
+- Bundled `scripts/*.sh` and `scripts/*.py` must parse.
 - Every skill needs `license: GNU GPL v3` (Learned Rule 1). Release-managed skills additionally need `metadata.version` (with the x-release-please-version marker) and `metadata.maturity`; `metadata.version` must match `.release-please-manifest.json`.
 - Draft skills should declare `metadata.kind: task` or `reference`.
 - If a skill has `evals/`, both `trigger-queries.json` and `evals.json` are expected (paired contract).
@@ -70,7 +73,8 @@ This repo uses Release Please via the shared `matt-riley-ci` workflow.
 ## Editing conventions
 
 - Keep `SKILL.md` concise and workflow-oriented; put examples, edge cases, and decision rules in `references/` instead.
-- Prefer `references/` before adding `scripts/`; scripts only for deterministic, repeated logic.
+- Prefer `references/` before adding `scripts/`; scripts only for deterministic, repeated logic. Put Python script tests in `skills/<name>/scripts/tests/test_*.py`; `npm run test:validators` runs them.
+- Keep example prompts and expected behaviour in `evals/` only; do not restate them in `references/`.
 - Use portable wording (Agent Skills-compatible) over harness-specific instructions where possible. Keep harness-specific install/packaging details in repo docs (`README.md`) or `agents/openai.yaml`, not inside `SKILL.md`.
 - Avoid hard-coded local install paths inside active skills.
 - If a skill's identity, trigger, or behavior changes, update in this order: the skill's `SKILL.md`, then `skills/README.md` chooser entries, related eval fixtures, and `agents/openai.yaml`.

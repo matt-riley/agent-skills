@@ -33,7 +33,8 @@ while [[ $# -gt 0 ]]; do
 done
 
 missing=()
-for var in "${required_vars[@]}"; do
+# The ${arr[@]+...} form keeps an empty array safe under `set -u` on bash 3.2 (macOS).
+for var in ${required_vars[@]+"${required_vars[@]}"}; do
   if [[ -z "$(printenv "$var")" ]]; then
     missing+=("$var")
   fi

@@ -35,7 +35,7 @@ Identify missing structure and choose a mode before deeper work:
 ## Workflow
 
 1. Follow `references/decision-rules.md` for mode and blockers.
-2. Fill `references/brief-template.md` with known paths and checks. For explicit success criteria, failure checks, or a reusable definition of done, use `references/contract-shaped-brief.md` instead.
+2. Fill `references/brief-template.md` with known paths and checks. When the user wants explicit success criteria or a definition of done, make every condition testable and add failure checks.
 3. State assumptions and blockers separately. If a target cannot be inferred safely, constraints materially conflict, or a necessary validation expectation is missing, stop at the rewritten brief plus blocker.
 4. Otherwise return or proceed according to mode.
 
@@ -45,7 +45,7 @@ Preserve intent. Never invent requirements to fill a template. Keep the brief sh
 
 ## Validation
 
-Check the goal, constraints, deliverables, approvals, known files, assumptions, and validation against the request. Confirm the mode matches the decision rules and the next action is obvious. Compare with `assets/examples.md`.
+Check the goal, constraints, deliverables, approvals, known files, assumptions, and validation against the request. Confirm the mode matches the decision rules and the next action is obvious.
 
 ## Examples
 
@@ -55,5 +55,6 @@ Check the goal, constraints, deliverables, approvals, known files, assumptions, 
 
 ## Reference files
 
-- `references/context-needs-output.md` — missing context: Must See / Should See / Already Have / Uncertainties.
-- `references/rewrite-mode-scenarios.md` — edge cases for mode and blocker routing.
+- `references/decision-rules.md` — mode, blockers, and next phase.
+- `references/brief-template.md` — the brief format, with an example.
+- `references/context-needs-output.md` — how to list missing files when repository context is the blocker.

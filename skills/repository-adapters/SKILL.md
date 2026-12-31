@@ -33,7 +33,7 @@ Change the query source (SQL or ORM definition) for each affected dialect. Regen
 
 ## Workflow
 
-1. Call the new or changed queries from each adapter. Keep the interface in the domain; handlers depend on it, never on dialect-specific methods.
+1. Call the new or changed queries from each adapter. Keep the interface in the domain; handlers depend on it, never on dialect-specific methods. If the interface must change, update its consumers deliberately instead of silently widening adapter behavior.
 2. Map errors at the adapter boundary:
 
 | DB error                        | Domain error                                                  |
@@ -52,8 +52,3 @@ Change the query source (SQL or ORM definition) for each affected dialect. Regen
 ## Validation
 
 Run generation checks and `make test` (unit and adapter tests). Report results: SQLite or the required primary DB must pass; optional dialects must skip cleanly when unavailable. Confirm all adapters still implement the shared interface and no raw errors leak.
-
-## Reference files
-
-- `references/examples.md` — expected behavior and sample responses.
-- `references/edge-cases.md` — near misses and failed checks.

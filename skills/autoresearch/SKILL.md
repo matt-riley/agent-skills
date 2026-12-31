@@ -32,19 +32,7 @@ Resolve missing measurement details. Confirm the setup below before creating the
 
 ### Phase 1: Setup confirmation
 
-Summarize all parameters in a table before proceeding:
-
-| Parameter | Value |
-| --- | --- |
-| Goal | … |
-| Metric command | … |
-| Metric extraction | … |
-| Direction | lower is better / higher is better |
-| In-scope files | … |
-| Out-of-scope files | … |
-| Constraints | … |
-| Max experiments | … |
-| Simplicity policy | … |
+Fill in the table in [`assets/setup-template.md`](assets/setup-template.md) and show it to the user: goal, metric command and extraction, direction, in-scope and out-of-scope files, constraints, max experiments and simplicity policy.
 
 Do not start the loop until confirmed.
 
@@ -70,7 +58,7 @@ For each experiment:
 6. **Decide**:
    - **Improved**: keep the commit. Update the running best.
    - **Same or worse**: revert with a revert commit — `git revert HEAD --no-edit`. Log status `discard`.
-   - **Crash/error**: if a quick single-line fix is obvious, apply it in a new commit and re-run once. If still broken after one fix attempt, revert with `git revert HEAD --no-edit` (or revert both commits if two were made) and log status `crash`. Do not use `--amend` or `reset --hard`.
+   - **Crash/error**: if a quick single-line fix is obvious, apply it in a new commit and re-run once. If still broken after one fix attempt, revert with `git revert HEAD --no-edit` (or `git revert --no-edit HEAD~2..HEAD` if two commits were made) and log status `crash`. Do not use `--amend` or `reset --hard`.
 7. **Log** — append one row to `results.tsv`: `experiment_number  commit_hash  metric_value  status  description`.
 8. **Continue** — go to step 1.
 

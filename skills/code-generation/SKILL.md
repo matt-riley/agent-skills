@@ -48,6 +48,4 @@ Confirm generation succeeded. Run the repo's diff, cleanliness or `check-generat
 
 ## Reference files
 
-- Read `references/examples.md` when you need examples of stale-generation diagnosis or "regenerate before test" prompts.
-- Read `references/edge-cases.md` when the repo's committed-vs-ephemeral generation contract is unclear.
 - [`scripts/check-generated.sh`](scripts/check-generated.sh) — run with `--help` for a deterministic generation + diff check for committed-output workflows.

@@ -2,8 +2,6 @@
 
 Each vector is a complete path from someone with no access to the repository to a compromise: code execution with a write token, stolen secrets, or a poisoned release. Each has happened in public incidents, and each can be closed with a same-day workflow change. The selection comes from StarSling's MIT-licensed `ci-secure` skill; the wording here is this catalog's own.
 
-Record every vector as **pass**, **finding**, or **not checked**. A check that could not be run is never a pass.
-
 | # | Vector | Look for | Smallest fix |
 | --- | --- | --- | --- |
 | 1 | Template injection in `run:` | Attacker-controlled text pasted into a shell by `${{ }}`: PR, issue, comment, or discussion titles and bodies, branch names (`github.head_ref`, `github.event.pull_request.head.ref`), commit messages, `workflow_dispatch` or reusable-workflow inputs, and `repository_dispatch` payloads | Move the value into an `env:` variable and read it as a quoted shell variable |
@@ -31,31 +29,18 @@ All three parts must be in one job: a privileged trigger an outsider can start, 
 
 ### 4. Impostor SHAs
 
-A repository and its forks share one object store, so a commit can be fetchable through the action's name without ever being part of the action's own history. With `gh` authenticated:
+A repository and its forks share one object store, so a commit can be fetchable through the action's name without ever being part of the action's own history. A successful `gh api repos/OWNER/REPO/commits/SHA` therefore proves only that the commit exists. `scan_workflows.py --verify-pins` also compares the commit with the default branch:
 
-```bash
-gh api repos/OWNER/REPO/commits/PINNED_SHA --jq .sha
-```
-
-A 404 means the commit is not known to that repository. A clean answer shows the commit is not dangling; it does not prove the commit is on the maintainer's branches, because the API also sees fork commits. Say that limitation in the report.
+| Status | Meaning |
+| --- | --- |
+| `on-default-branch` | Part of the repository's own history |
+| `off-default-branch` | A release branch or a fork. Pass only if it matches a release tag of the action |
+| `unknown-commit` | Not known to the repository: a finding |
+| `unverified` | Lookup failed or was not run: not checked |
 
 ### 9. Unverified remote code
 
 Check release and setup jobs closely. A branch or tag can move without any change in the audited repository, so anyone who can push to the other repository decides what the next run executes. A full 40-character commit is immutable. A numeric tag such as `20261111` is a date-style tag, not a commit.
-
-Safer shapes:
-
-```yaml
-- run: |
-    curl -fsSL -o install.sh "https://example.com/install.sh"
-    echo "<known-sha256>  install.sh" | sha256sum -c -
-    bash install.sh
-
-- run: |
-    git clone https://github.com/example/tools tools
-    git -C tools checkout <full-40-character-commit>
-    python3 tools/setup.py
-```
 
 For a `gh` script extension, pin with `--pin <full-40-character-commit>`. A binary extension's `--pin` takes a release tag, so use a tag from an immutable release, or download the asset and verify its digest.
 
@@ -69,15 +54,6 @@ Whether scripts actually run depends on the package manager:
 - pnpm 10 and later block dependency lifecycle scripts unless the package is allowlisted. pnpm 9 and earlier run them.
 - Yarn Classic runs them. Yarn Berry follows its `enableScripts` setting.
 
-Disabling scripts in the privileged job:
-
-```yaml
-- run: npm ci --ignore-scripts
-- run: pnpm install --frozen-lockfile --ignore-scripts
-- run: yarn install --frozen-lockfile --ignore-scripts
-- run: yarn install --immutable
-  env:
-    YARN_ENABLE_SCRIPTS: "false"
-```
+Disable scripts in the privileged job with `--ignore-scripts` (npm, pnpm, Yarn Classic). For Yarn Berry, set `YARN_ENABLE_SCRIPTS: "false"` on the step.
 
 Some dependencies build at install time, such as native modules. If the job then fails, re-enable scripts only for those packages, or move the install into a job with no secrets and no write permission. An update cooldown in Dependabot (`cooldown`) or Renovate (`minimumReleaseAge`) narrows the window but does not replace the fix.

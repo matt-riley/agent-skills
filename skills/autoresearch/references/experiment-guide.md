@@ -44,28 +44,13 @@ experiment	commit	metric	status	description
 
 ## Git safety patterns
 
-These patterns replace the upstream `git reset --hard` and `git commit --amend` patterns, which are unsafe in automated loops.
-
-### Reverting a bad experiment
-
-Do not use `git reset --hard`. Use a revert commit instead:
+Revert one bad experiment with `git revert HEAD --no-edit`. If a crash produced two commits (the experiment and a failed fix), revert both in one command:
 
 ```bash
-git revert HEAD --no-edit
+git revert --no-edit HEAD~2..HEAD
 ```
 
-This adds a new commit that undoes the experiment. The branch history remains intact and the `results.tsv` log stays accurate.
-
-### Reverting a crash with a failed fix attempt
-
-If a crash experiment produced two commits (the experiment commit and an attempted fix commit):
-
-```bash
-git revert HEAD --no-edit    # reverts the fix attempt
-git revert HEAD --no-edit    # reverts the original experiment
-```
-
-Never use `--amend` to alter commits in the loop. Amended commits make the results log unreliable because the recorded commit hash no longer exists.
+Do not run `git revert HEAD` twice: the second run would revert the first revert and restore the fix.
 
 ### Branch hygiene
 

@@ -82,6 +82,7 @@ Check the Feature Guard Table in `references/code-patterns.md` against the versi
 
 - Run `terraform fmt -check && terraform validate && terraform plan -out=tfplan` in order
 - Run `trivy config .` or `checkov -d .` for security scans
+
 ## Examples
 
 - "Review this Terraform configuration — it has a public S3 bucket and a security group open to 0.0.0.0/0"
@@ -90,13 +91,11 @@ Check the Feature Guard Table in `references/code-patterns.md` against the versi
 
 ## Reference files
 
-
-| [`PROVENANCE.md`](PROVENANCE.md) | Skill provenance, changelog, and authorship |
-- [`references/code-patterns.md`](references/code-patterns.md) — count vs for_each, `moved` blocks, write-only args, Feature Guard Table (17 features with version floors and LLM error patterns)
-- [`references/module-patterns.md`](references/module-patterns.md) — architecture principles, naming conventions, variable/output contracts, provider alias passing
-- [`references/state-management.md`](references/state-management.md) — S3/Azure/GCS/TFC backends, native lock-file, migration, multi-team isolation, disaster recovery
-- [`references/testing-frameworks.md`](references/testing-frameworks.md) — static analysis, native `terraform test` (1.6+), Terratest, mock providers (1.7+)
-- [`references/ci-cd-workflows.md`](references/ci-cd-workflows.md) — GitHub Actions, GitLab CI, Atlantis, Infracost, OIDC trust correctness table, drift detection
-- [`references/security-compliance.md`](references/security-compliance.md) — Trivy/Checkov, secrets handling, state-file hardening, IAM least-privilege, compliance mappings
-- [`references/quick-reference.md`](references/quick-reference.md) — command cheat sheets, decision flowcharts, Terraform vs OpenTofu comparison, troubleshooting
-- [`references/code-intelligence-lsp.md`](references/code-intelligence-lsp.md) — terraform-ls capability matrix, position-anchored LSP calls, degradation gate, manual rename protocol
+- [`references/code-patterns.md`](references/code-patterns.md) — Feature Guard Table (version floors and common errors), count vs for_each, `moved` blocks, validation timing, version pinning and upgrades
+- [`references/module-patterns.md`](references/module-patterns.md) — module types, variable/output contracts, provider aliases, `terraform_remote_state` rules, Terraform vs OpenTofu
+- [`references/state-management.md`](references/state-management.md) — backends, locking, access, migration, state surgery, provider removal, recovery, drift, import
+- [`references/testing-frameworks.md`](references/testing-frameworks.md) — native `terraform test` (1.6+), mock providers (1.7+), Terratest
+- [`references/ci-cd-workflows.md`](references/ci-cd-workflows.md) — GitHub Actions, GitLab CI, Atlantis, Infracost, OIDC trust table, drift detection, test cleanup
+- [`references/security-compliance.md`](references/security-compliance.md) — Trivy/Checkov, OPA policy, secrets out of state, compliance checklists
+- [`references/code-intelligence-lsp.md`](references/code-intelligence-lsp.md) — terraform-ls capability matrix, position-anchored calls, degradation gate, manual renames
+- [`PROVENANCE.md`](PROVENANCE.md) — upstream source, version, author, and license

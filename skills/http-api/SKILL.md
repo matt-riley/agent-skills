@@ -34,7 +34,7 @@ Read repo docs, build targets, and generators to identify the contract owner. Ne
 - **Spec-first:** Edit and validate the spec, then align handlers, middleware, and tests.
 - **Code-first:** Change routes, handlers, types, or annotations, regenerate, then inspect the resulting contract.
 - **Hybrid:** Update both authored surfaces in repo order; validate and regenerate to reconcile them.
-- **HTTP tests:** Run the targeted test verbosely and inspect the actual request/response before proposing fixes. Follow `references/integration-testing-http.md` for runner, auth fixtures, DB bootstrap, and scoped reruns. See `references/integration-testing-http-examples.md` for worked cases and `references/integration-testing-http-edge-cases.md` for flaky, stateful, or generated-code traps.
+- **HTTP tests:** Run the targeted test verbosely and inspect the actual request/response before proposing fixes. Follow [`references/integration-testing-http.md`](references/integration-testing-http.md) for commands, required assertions, state isolation, and failure triage.
 
 ## Guardrails
 
@@ -44,8 +44,3 @@ Read repo docs, build targets, and generators to identify the contract owner. Ne
 ## Validation
 
 Run available spec validation/generation and relevant integration, unit, and contract tests. Check endpoint inclusion or intentional exclusion and inspect generated and checked-in diffs for unintended changes. Report evidence that handlers, tests, and contract agree on auth, request validation, schemas, status codes, and error shapes.
-
-## Reference files
-
-- `references/examples.md` — drift repair and endpoint changes.
-- `references/edge-cases.md` — absent/generated specs, SDK-only and non-HTTP requests.

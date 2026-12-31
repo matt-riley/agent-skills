@@ -20,6 +20,7 @@ Create, apply or inspect persistent schema, index or constraint migrations, or r
 ## Do not use this skill when
 
 - Only D1 bindings or Wrangler environment settings drifted: use [`configuration-env`](../configuration-env/SKILL.md).
+- A D1 query or prepared statement misbehaves but schema and migration files are unchanged: say it is not a migration task and use [`cloudflare-d1-query-tuning`](../cloudflare-d1-query-tuning/SKILL.md).
 - The request is greenfield schema design without a migration workflow, query/repository work without schema changes, or a backfill or repair without a migration artifact.
 
 ## Inputs to gather
@@ -34,9 +35,7 @@ Before suggesting commands or edits, inspect existing migrations for forward-onl
 
 **Cloudflare D1:** Use `references/cloudflare-d1-migrations.md` instead of the generic steps. D1 is forward-only (no `down`); local, preview and remote have independent state.
 
-- Config and promotion order: `references/cloudflare-d1-migrations-contract-and-promotion.md`.
-- Baselines, imports and stuck ledgers: `references/cloudflare-d1-migrations-recovery-and-imports.md`.
-- Query or binding lookalikes: `references/cloudflare-d1-migrations-boundaries-and-false-positives.md`.
+For baselines, imports, remote drift and half-applied migrations, also read `references/cloudflare-d1-migrations-recovery-and-imports.md`.
 
 **Other tools:**
 
@@ -57,8 +56,3 @@ Report the contract, commands, migration artifacts and per-environment status wi
 ## Validation
 
 Verify expected applied or pending state, regenerate schema consumers such as `sqlc` and run the relevant schema checks and tests.
-
-## Reference files
-
-- Read `references/examples.md` when you need phrasing examples for new migrations or migration-state recovery.
-- Read `references/edge-cases.md` when the repo uses generated migrations, forward-only history, or environment-specific recovery rules.

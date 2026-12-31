@@ -2,9 +2,8 @@
 
 ## Places a workflow-only read misses
 
-- **Composite and reusable actions.** A cache write, an install, or a remote fetch inside `uses:` does not appear in the calling workflow. Read in-repository composite actions, and called reusable workflows when they are readable. If a called workflow cannot be read, mark the affected vectors as not checked.
-- **Whole-workspace paths.** `path: .`, `path: ~`, or `path: **` on a cache or artifact step can sweep up credential files without naming them. Check these by hand.
-- **Split environment writes.** Attacker text assigned to a shell variable on one line and appended to `$GITHUB_ENV` or `$GITHUB_PATH` on a later line is easy to miss. When a `run:` step assigns attacker-controlled text, read the rest of that step.
+- **Composite and reusable actions.** A cache write, install or remote fetch inside `uses:` does not appear in the calling workflow. If a called workflow cannot be read, mark the affected vectors as not checked.
+- **Split environment writes.** When a `run:` step assigns attacker-controlled text to a shell variable, read the rest of that step for a later append to `$GITHUB_ENV` or `$GITHUB_PATH`.
 - **Workflow-level `env:`.** GitHub merges a workflow-level `env:` block into every job, so a secret declared there is in scope for every install in the workflow.
 - **Job-level `permissions:`.** A job-level block replaces the workflow-level block. Judge each job by its effective permissions.
 

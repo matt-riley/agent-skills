@@ -19,13 +19,15 @@ Local reproduction, integration or E2E tests need real services, or Compose star
 
 ## Do not use this skill when
 
-Use `configuration-env` for env validation alone. Prefer stubs or in-memory dependencies for unit tests.
+Use `configuration-env` for env validation alone. Prefer stubs, in-memory dependencies or an existing lighter test path when real services aren't needed. Production orchestration is out of scope.
 
 ## Inputs to gather
 
 Compose services and dependencies, `.env.example`, required credentials, migration/seed automation, app port and health endpoint.
 
 ## First move
+
+If the repo has no Compose files, stop and report that. Don't invent a stack.
 
 Only if `.env` is missing, run `cp .env.example .env` and fill in credentials. Update `DATABASE_URL` and other connection strings to match. Never commit `.env`.
 
@@ -56,8 +58,3 @@ Confirm expected services in `docker compose ps`, check logs and verify migratio
 ## Outputs
 
 Report stack and setup status, probe and integration results, and whether teardown preserved or deliberately removed volumes.
-
-## Reference files
-
-- `references/examples.md` — local stack requests and expected responses.
-- `references/edge-cases.md` — ambiguous scope or failed startup.

@@ -55,9 +55,5 @@ Report both probes' results and auth requirements against the repo contract. Ver
 
 - `GET /health` (liveness/readiness): expect `200 OK`; otherwise check DB connectivity and startup logs.
 - `GET /metrics`: expect `200 OK` with Prometheus text (`# HELP`, `# TYPE`) for authorized requests. On 401 check `Authorization: Bearer <token>` and `METRICS_AUTH_ENABLED`. Confirm protected requests without credentials are denied.
+- Metrics may be hidden locally or in tests by design: check the repo contract and document it before calling it broken.
 - Missing metric: verify startup registration and execution of the instrumented path.
-
-## Reference files
-
-- `references/examples.md` — expected behavior and sample responses.
-- `references/edge-cases.md` — near misses and failed probes.

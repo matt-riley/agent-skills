@@ -19,7 +19,7 @@ Multi-phase delivery needs explicit checkpoints, approvals or a durable handoff.
 
 ## Do not use this skill when
 
-Use a specialist for narrow tasks, `implementation-review` for plan-only requests, and `git-worktrees` for isolation.
+Make tiny fixes directly. Use a specialist for narrow tasks, `implementation-review` for plan-only requests, and `git-worktrees` for isolation.
 
 ## Inputs to gather
 
@@ -56,7 +56,7 @@ Read local instructions and inspect the affected paths without editing. Confirm 
 
 ## Guardrails
 
-Keep research read-only. Use workspace artifacts, not legacy `/share` or `thoughts/shared/...` paths. Stop for required approvals.
+Keep research read-only. Write to workspace artifacts; legacy `/share` or `thoughts/shared/...` paths are read-only input. Stop for required approvals.
 
 ## Validation
 
@@ -64,8 +64,5 @@ On the final revision, run the command that demonstrates each claimed outcome. I
 
 ## Reference files
 
-- Read `references/examples.md` for concrete activation examples and expected behavior.
-- Read `references/edge-cases.md` when the task is a near miss, becomes smaller than expected, or
-  needs a mid-workflow reset.
 - Read `references/prompts.md` when you want phase-by-phase starter prompts that match the native
   workspace-artifact workflow.

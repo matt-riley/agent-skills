@@ -32,7 +32,7 @@ Read the source and conversation. For a supplied issue, fetch its body and comme
 
 ## Workflow
 
-1. **Missing product framing only:** follow `references/to-prd.md`, fill `assets/to-prd-prd-template.md` in order, and check `references/to-prd-checklist.md`. Synthesize from known context; ask only scope-changing questions. Skip for an existing PRD, spec, or approved plan.
+1. **Missing product framing only:** follow `references/to-prd.md` and fill `assets/to-prd-prd-template.md`. Synthesize from known context; ask only scope-changing questions. Skip for an existing PRD, spec, or approved plan.
 2. Draft thin tracer-bullet slices using [`references/slicing-guide.md`](references/slicing-guide.md). Each should cross the necessary layers and be demoable or verifiable independently. Prefer several small outcomes over separate database, API, and UI tickets.
 3. For each slice, give a title, `AFK` or `HITL` type, blockers or dependency status, covered user stories, concise “What to build” summary, and concrete acceptance criteria. Default to `AFK` unless design, review, or a decision requires a human.
 4. Present a numbered breakdown before asking for adjustments. Iterate until the user explicitly approves granularity, dependencies, splits or merges, and classifications.
@@ -46,7 +46,7 @@ Read the source and conversation. For a supplied issue, fetch its body and comme
 
 ## Validation
 
-Use [`references/checklist.md`](references/checklist.md) to check complete issue bodies, story coverage, vertical slices, and verified metadata. Reject dependency cycles and confirm publication order respects blockers.
+Check that issue bodies are complete, slices are vertical, titles name a capability, the stories are covered, and metadata is verified. Reject dependency cycles and confirm publication order respects blockers.
 
 ## Examples
 
@@ -56,6 +56,5 @@ Use [`references/checklist.md`](references/checklist.md) to check complete issue
 
 ## Reference files
 
-- [`assets/issue-template.md`](assets/issue-template.md) - starter issue body template for each approved slice.
-- [`references/slicing-guide.md`](references/slicing-guide.md) - tracer-bullet slicing rules, `AFK` vs `HITL` guidance, and anti-patterns.
-- [`references/checklist.md`](references/checklist.md) - final review checklist for slice quality, dependency order, and publication readiness.
+- `references/to-prd.md` — how to synthesize a missing PRD.
+- `references/slicing-guide.md` — slice examples, `AFK` vs `HITL`, and dependencies.

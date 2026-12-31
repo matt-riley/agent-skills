@@ -27,7 +27,7 @@ Read the CI workflow, documented local targets, Dockerfile, build context and re
 
 ## First move
 
-Map each CI stage to its local equivalent. Run in CI order, fixing the first failure before continuing.
+Map each CI stage to its local equivalent. The CI workflow wins where documented local targets differ. Run in CI order, fixing the first failure before continuing.
 
 ## Workflow
 
@@ -49,6 +49,7 @@ Report stage results, the first blocker or readiness status, generated-file fres
 ## Guardrails
 
 - Never publish from a dirty tree or with stale or uncommitted generated output. Local parity does not replace authoritative remote CI.
+- If the repo has no image publishing path, report the missing release contract. Don't invent one.
 - Readiness checks stop at reporting. Only trigger or document publishing when requested and after local parity and a clean tree.
 
 ## Validation
@@ -57,6 +58,4 @@ Verify the actual trigger (tag, GitHub Release publish or manual `workflow_dispa
 
 ## Reference files
 
-- Read `references/examples.md` when you need concrete user utterances, expected behaviour, or a model answer shape to mirror.
-- Read `references/edge-cases.md` when the request is a near miss, partially matches this skill, or the first attempt fails.
 - [`scripts/release-readiness.sh`](scripts/release-readiness.sh) — run with `--help` for a parameterised release-readiness check.

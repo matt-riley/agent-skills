@@ -1,59 +1,20 @@
 # Code Intelligence (terraform-ls)
 
-Semantic navigation for HCL via the `terraform-ls` language server. Use the LSP
-for symbol relationships; use `rg` + Read for text. Pick by task, not by habit.
+Use `terraform-ls` for symbol relationships in HCL, and `rg` + Read for text. The server is optional: without it, use the disclosed fallback in the [Degradation Gate](#degradation-gate).
 
-terraform-ls is optional. Without it, every operation below degrades to a
-disclosed `rg` + Read fallback (see Degradation Gate). It is not a hard
-dependency of this skill.
+If the `code-intelligence` plugin (from the `antonbabenko/agent-plugins` marketplace) is installed, follow its generic protocol; the Terraform-specific parts below still apply.
 
-Self-contained terraform-ls specialization (capability matrix,
-`terraform init`, `moved` blocks, `.tfvars`) of a generic code-intelligence
-discipline - apply it directly.
+**Security:** `terraform init` may download modules and providers. Do not auto-run it in untrusted directories. terraform-ls indexes local source only; it does not execute the configuration.
 
-Recommended companion: the `code-intelligence` plugin (same
-`antonbabenko/agent-plugins` marketplace) is the single source of truth for the
-generic discipline - tool precedence, position anchoring, the two-case
-degradation gate, the first-line disclosure format, anti-phantom-shim proof -
-and ships `/code-intelligence:doctor`. When it is installed, defer to its
-generic protocol; the Terraform-specific capability matrix, routing, rename
-workflow, and operational notes below remain owned here and work without it.
+### Setup
 
-Security: `terraform init` may download modules and providers over the network.
-Do not auto-run it in untrusted working directories. terraform-ls indexes local
-source only; it does not execute the configuration.
-
-### Setup (host prerequisites)
-
-terraform-ls is optional; everything below degrades to a disclosed `rg` + Read
-fallback without it. To get the semantic tier:
-
-1. Install the language server:
-   - macOS: `brew install hashicorp/tap/terraform-ls`
-   - Any (Go): `go install github.com/hashicorp/terraform-ls@latest`
-   - Verify: `terraform-ls --version`
-2. Enable the agent's LSP tool. In Claude Code, export `ENABLE_LSP_TOOL=1`
-   in your shell rc and reload; LSP tools require explicit opt-in.
-3. Install an LSP transport that exposes a POSITION-based terraform-ls tool
-   (`filePath`, `line`, `character`). One option is the third-party
-   `terraform-ls` bridge from the `boostvolt/claude-code-lsps` marketplace:
-   `/plugin marketplace add boostvolt/claude-code-lsps` then
-   `/plugin install terraform-ls@claude-code-lsps`. If the only LSP tool
-   exposed takes a bare symbol name, the transport is wrong/old - reinstall
-   and fully restart the agent.
-4. Fully restart the agent (kill the process, not just a new session) -
-   plugins loading without a clean restart is the most common silent failure.
-5. Verify readiness. If the companion `code-intelligence` plugin is installed,
-   run `/code-intelligence:doctor` (checks `rg` + language servers including
-   terraform-ls). Otherwise verify by hand: `rg --version` prints
-   `ripgrep x.y.z`, `terraform-ls --version` succeeds, and a `documentSymbol`
-   call on a `variables.tf` returns symbols (liveness probe). An initialized
-   workspace (`terraform init` run, `.terraform/` present) is required for
-   cross-module and provider resolution.
+1. Install the server: `brew install hashicorp/tap/terraform-ls` (macOS) or `go install github.com/hashicorp/terraform-ls@latest`.
+2. Enable the agent's LSP tool. In Claude Code, export `ENABLE_LSP_TOOL=1` in the shell rc.
+3. Install a transport that exposes **position-based** calls (`filePath`, `line`, `character`). One third-party option: `/plugin marketplace add boostvolt/claude-code-lsps`, then `/plugin install terraform-ls@claude-code-lsps`. If the tool takes only a symbol name, the transport is wrong or old: reinstall it.
+4. Fully restart the agent process, not just the session. Skipping this is the most common silent failure.
+5. Verify: run `/code-intelligence:doctor` if that plugin is installed. Otherwise check `rg --version`, `terraform-ls --version`, and that `documentSymbol` on a `variables.tf` returns symbols.
 
 ### terraform-ls Capability Matrix
-
-Anchor target for the SKILL.md diagnose row. What the server can and cannot do.
 
 | Operation | Supported | Semantic guarantee |
 |-----------|-----------|--------------------|

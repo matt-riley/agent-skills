@@ -43,7 +43,7 @@ In documentation mode, use the reference formats. Define only project-specific d
 
 ## Validation
 
-Run `node skills/skill-creator/scripts/validate-skill-library.mjs skills/grill-me/SKILL.md` and check these routes:
+Finish with a short recap of the decisions. Confirm that no branch is unresolved unless the user deferred it, and that files changed only in documentation mode.
 
 ## Examples
 
@@ -53,8 +53,6 @@ Run `node skills/skill-creator/scripts/validate-skill-library.mjs skills/grill-m
 
 ## Reference files
 
-- [references/interrogation-patterns.md](references/interrogation-patterns.md) — lightweight question sequencing and completion guidance.
-- [references/session-playbook.md](references/session-playbook.md) — scenario construction, contradiction surfacing, fuzzy-term resolution, and explicit documentation-mode patterns.
-- [references/context-format.md](references/context-format.md) — `CONTEXT.md` format when documentation mode is explicitly requested.
-- [references/adr-format.md](references/adr-format.md) — ADR format and offering criteria for qualifying decisions.
-- [assets/context-template.md](assets/context-template.md) — starter template for a new `CONTEXT.md`, used only in documentation mode after the user requests it.
+- `references/session-playbook.md` — question order, scenarios, contradictions, and fuzzy terms.
+- `references/context-format.md` — `CONTEXT.md` and `CONTEXT-MAP.md` formats, for documentation mode only.
+- `references/adr-format.md` — when to offer an ADR and its format, for documentation mode only.
