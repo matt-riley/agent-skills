@@ -147,7 +147,11 @@ jobs:
         nvim-version: [stable, nightly]
     runs-on: ${{ matrix.os }}
     steps:
+      # Two sibling folders inside the workspace: actions/checkout fails on a
+      # path outside it, such as `../plenary.nvim`.
       - uses: actions/checkout@v4
+        with:
+          path: repo
       - uses: rhysd/action-setup-vim@v1
         with:
           neovim: true
@@ -155,16 +159,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: nvim-lua/plenary.nvim
-          # Sibling of the plugin checkout: tests add `../plenary.nvim` to
-          # runtimepath, so vendoring it inside the repo would break the
-          # documented minimal_init.lua bootstrap.
-          path: ../plenary.nvim
+          path: plenary.nvim
+      # From `repo`, minimal_init.lua finds plenary at `../plenary.nvim`.
       - run: make test
+        working-directory: repo
       - uses: peaceiris/actions-gh-pages@v4
         if: github.ref == 'refs/heads/main' && matrix.nvim-version == 'stable'
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./doc
+          publish_dir: ./repo/doc
 ```
 
 ## Documentation
