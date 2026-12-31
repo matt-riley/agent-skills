@@ -1,22 +1,31 @@
-# D1 recovery and import notes
+# D1 recovery and imports
 
-## Remote drift or partial-apply recovery
+## Remote drift or partial apply
 
-- Start by comparing three things, in order: migration files in git, the applied ledger table (`d1_migrations` unless config renamed it), and the live schema.
-- Use `npx wrangler d1 migrations list <DB> --remote` to see what Wrangler still considers pending.
-- Use `npx wrangler d1 execute <DB> --remote --command "<sql>"` to inspect schema details and ledger rows when console output is not enough.
-- Before any destructive repair, capture a safety point with:
-  - `npx wrangler d1 export <DB> --remote --output=./backup.sql`, or
-  - `npx wrangler d1 time-travel info <DB> --timestamp <RFC3339>`
-- Prefer a new corrective forward migration after inspection. Reach for `time-travel restore` only when the job is explicit disaster recovery and the restore trade-off is understood.
+1. Compare, in order: migration files in git, the applied ledger (`d1_migrations` or the configured `migrations_table`), and the live schema.
 
-## SQLite dump import without future-migration breakage
+   ```bash
+   npx wrangler d1 migrations list <DB> --remote
+   npx wrangler d1 execute <DB> --remote --command "<sql>"
+   ```
 
-- Best case: run the repo's existing D1 migrations first, then import data only.
-- If the dump defines the schema and must become the new baseline, make that baseline explicit so later migrations start from the imported shape.
-- Clean common dump hazards before import:
+2. Before any destructive repair, capture a safety point:
+
+   ```bash
+   npx wrangler d1 export <DB> --remote --output=./backup.sql
+   # or
+   npx wrangler d1 time-travel info <DB> --timestamp <RFC3339>
+   ```
+
+3. Repair with a new corrective forward migration. Use `time-travel restore` only for explicit disaster recovery, once the restore trade-off is understood.
+
+## SQLite dump import
+
+- Prefer running the repo's existing migrations first, then a data-only import.
+- If the dump must define the schema, create an explicit baseline that matches it exactly before later migrations resume.
+- Clean the dump and tell the user what you changed:
   - remove `BEGIN TRANSACTION` and `COMMIT`
-  - remove `CREATE TABLE _cf_KV ...` if present; call this out explicitly because it is easy to miss and specific to D1 imports
-  - split oversized multi-row `INSERT` statements when D1 reports `Statement too long`
-- Use `npx wrangler d1 execute <DB> --remote --file=<dump.sql>` or the matching local command to ingest SQL.
-- Watch for foreign-key ordering problems, virtual tables during export/import, and SQLite-only objects that do not belong in the ongoing migration history.
+  - remove any `CREATE TABLE _cf_KV ...` definition
+  - split oversized multi-row `INSERT`s if D1 reports `Statement too long`
+- Watch for foreign-key ordering, virtual tables during export or import, and SQLite-only objects that don't belong in migration history.
+- Import with the repo wrapper or `npx wrangler d1 execute <DB> --local --file=<dump.sql>`. Validate locally before using `--remote`.

@@ -26,7 +26,7 @@ Current branch, base, worktree, test requirements, review and delivery conventio
 
 ## First move
 
-Confirm the branch and clean worktree. Run applicable tests on the final revision. If missing, failing or skipped, report the blocker; only explicit discard remains available.
+Announce: "I'm using the finishing-a-development-branch skill to complete this work." Confirm the branch and clean worktree. Run applicable tests on the final revision. If missing, failing or skipped, report the blocker; only explicit discard remains available.
 
 ## Workflow
 
@@ -47,13 +47,13 @@ Report the tested revision, command, status and selected action. Verify the resu
 
 ## Examples
 
-See `references/examples.md` for the four complete worked examples (merge, PR, keep, discard) with commands and verification.
+- "Tests pass; help me decide whether to merge, PR, keep, or discard this branch."
+- "Discard this failed experiment."
 
 ## Reference files
 
-- `references/examples.md` — full multi-example transcripts with commands and outcomes.
-- `references/routing-boundaries.md` — Iron Law, routing table, inputs, first-move summary.
-- `references/decision-rules.md` — options details, cleanup rules, guardrails-in-practice, validation, integration notes.
+- `references/examples.md` — a worked example of each option with commands.
+- `references/decision-rules.md` — test gate, commands, cleanup and verification for each option.
 - [`git-worktrees`](../git-worktrees/SKILL.md) — worktree lifecycle and `mr_worktree_remove`; prefer its `wt` commands when Worktrunk is installed.
 - [`github-cli-pr-workflow`](../github-cli-pr-workflow/SKILL.md) — Option 2 PR + checks handoff.
 - [`review-comment-resolution`](../review-comment-resolution/SKILL.md) — post-PR review feedback loops.

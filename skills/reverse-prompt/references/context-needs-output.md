@@ -1,42 +1,21 @@
 # Context-needs output
 
-Use this structure when the main blocker is missing repository context rather than missing user intent.
-
-## Output buckets
-
-### Must See
-
-- Files that are required before answering accurately or changing code safely.
-- Keep this list short and justify each file.
-
-### Should See
-
-- Helpful files that would improve completeness, confidence, or edge-case coverage.
-- These are not blockers for an initial answer, but they matter for a strong one.
-
-### Already Have
-
-- Files or directories already seen in the current conversation that reduce duplicate asks.
-
-### Uncertainties
-
-- The questions you still cannot resolve without more code or config context.
-- Use this section instead of guessing.
-
-## Example stub
+Use this when missing repository context, not unclear intent, is the blocker.
 
 ```md
-## Files I Need
+## Files I need
 
-### Must See
-- `src/router.ts` - main dispatch logic for the reported behavior
+### Must see
+- `src/router.ts` - main dispatch logic for the reported behaviour
 
-### Should See
+### Should see
 - `src/router.test.ts` - nearest tests for the same surface
 
-### Already Have
-- `package.json` - confirms the package entrypoints and scripts
+### Already have
+- `package.json` - confirms entry points and scripts
 
 ### Uncertainties
-- Whether the behavior is configured indirectly through a shared helper or directly in `src/router.ts`
+- Whether a shared helper configures this behaviour
 ```
+
+Keep "Must see" to files required for a correct answer or safe change, and justify each one. "Should see" files improve confidence but do not block. List open questions under "Uncertainties" instead of guessing.

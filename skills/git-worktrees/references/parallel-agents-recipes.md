@@ -1,72 +1,37 @@
 # Parallel agent recipes
 
-Practical recipes for running multiple agents in parallel with isolated worktrees.
-
-## One-shot alias: create worktree + launch agent
+## Create a worktree and launch an agent
 
 ```sh
-# Add to ~/.zshrc or ~/.bashrc
 alias wsc='wt switch --create --execute=claude'
-
-# Create a worktree and launch Claude with a task prompt
 wsc feature-auth -- 'Add JWT authentication'
 wsc fix-pagination -- 'Fix the off-by-one in page cursor'
-wsc write-api-tests -- 'Write tests for the REST API'
 ```
 
-Monitor all agents with live status, CI, and activity markers:
-
-```sh
-wt list
-# Branch         Status       HEAD±   main↕  CI   Message
-# feature-auth   ↑ 🤖                 ↑2    ●    Add JWT auth
-# fix-pagination ↑ 💬                 ↑1    ●    Fix cursor bug
-# write-api-tests  🤖                 ↑3    ◌    Write API tests
-```
-
-`🤖` — agent working, `💬` — agent waiting for input.
+`wt list` shows each lane's status, where 🤖 means working and 💬 means waiting for input. `wt list --full --branches` adds CI, summaries and branches without worktrees.
 
 ## Dev server per worktree
 
-Each worktree gets a stable, unique port derived from the branch name via `hash_port`.
-
-```toml
-# .config/wt.toml
-[post-start]
-server = "npm run dev -- --port {{ branch | hash_port }}"
-
-[list]
-url = "http://localhost:{{ branch | hash_port }}"
-
-[pre-remove]
-stop = "lsof -ti :{{ branch | hash_port }} -sTCP:LISTEN | xargs kill 2>/dev/null || true"
-```
-
-`hash_port` maps any string to a port in `10000–19999` deterministically — `feature-auth` always
-gets the same port regardless of machine or time. `wt list` shows the URL column with each
-worktree's server (dimmed if the port isn't listening).
+Use the [complete hook example](hooks-reference.md#forms-and-complete-example), which starts a server on `{{ branch | hash_port }}` and stops it on removal. Add `[list] url = "http://localhost:{{ branch | hash_port }}"` to show each URL in `wt list`, dimmed when nothing is listening.
 
 ## Database per worktree
 
-Each worktree gets an isolated Docker Postgres container. A two-step pipeline sets up names and
-ports as per-branch variables, then later hook steps reference them.
+The first step stores names and ports as branch variables, and later steps read them. Keys allow only lowercase letters, digits and hyphens.
 
 ```toml
 # .config/wt.toml
-
 [[post-start]]
 set-vars = """
-wt config state vars set \
-  container='{{ repo }}-{{ branch | sanitize }}-postgres' \
-  port='{{ ("db-" ~ branch) | hash_port }}' \
-  db_url='postgres://postgres:dev@localhost:{{ ("db-" ~ branch) | hash_port }}/{{ branch | sanitize_db }}'
+wt config state vars set container={{ repo }}-{{ branch | sanitize }}-postgres
+wt config state vars set port={{ ("db-" ~ branch) | hash_port }}
+wt config state vars set db-url=postgres://postgres:dev@localhost:{{ ("db-" ~ branch) | hash_port }}/{{ branch | sanitize_db }}
 """
 
 [[post-start]]
 db = """
 docker run -d --rm \
   --name {{ vars.container }} \
-  -p {{ vars.port }}:5432 \
+  -p 127.0.0.1:{{ vars.port }}:5432 \
   -e POSTGRES_DB={{ branch | sanitize_db }} \
   -e POSTGRES_PASSWORD=dev \
   postgres:16
@@ -76,18 +41,13 @@ docker run -d --rm \
 db-stop = "docker stop {{ vars.container }} 2>/dev/null || true"
 ```
 
-Notes:
-- `("db-" ~ branch) | hash_port` gives a different port to the DB than the dev server.
-- `sanitize_db` produces a lowercase, underscore-safe DB name with a short hash suffix to avoid collisions.
-- The connection string is accessible from the shell too: `DATABASE_URL=$(wt config state vars get db_url) npm start`
+Read the URL from a shell with `DATABASE_URL=$(wt config state vars get db-url) npm start`. The container uses `--rm`, so removing the worktree deletes its data.
 
-## Cold-start elimination
+## Avoid cold starts
 
-Copy gitignored files (`node_modules/`, `target/`, `.env`) from the primary worktree to a new
-one before installing, so the install reuses cached packages instead of downloading from scratch.
+Copy gitignored files from the primary worktree before installing:
 
 ```toml
-# .config/wt.toml
 [[post-start]]
 copy = "wt step copy-ignored"
 
@@ -95,49 +55,13 @@ copy = "wt step copy-ignored"
 install = "npm ci"
 ```
 
-The `[[post-start]]` pipeline syntax ensures `copy` completes before `install` runs.
+`npm ci` deletes `node_modules`, so for npm the copy helps only with other caches and files such as `.env`. To limit the copy, list patterns in `.worktreeinclude` at the repo root; files must also be gitignored.
 
-To limit what gets copied, add a `.worktreeinclude` file at the repo root with glob patterns
-(files must be both gitignored AND listed in `.worktreeinclude` to be copied).
-
-## Activity markers for custom workflows
-
-Set status markers manually for any workflow — same markers that agent harnesses use automatically:
+## Branch state
 
 ```sh
-wt config state marker set "🚧"                     # current branch
-wt config state marker set "✅" --branch feature     # specific branch
-wt config state marker set "🤖"                      # agent working
-wt config state marker set "💬"                      # agent waiting
+wt config state vars set env=staging            # read in hooks as {{ vars.env | default("dev") }}
+wt config state marker set "🚧"                 # status marker in wt list
+wt config state marker set "✅" --branch feature
+wt config state marker clear
 ```
-
-Clear a marker:
-
-```sh
-wt config state marker set ""
-```
-
-## Monitoring all branches (including those without worktrees)
-
-```sh
-wt list --full --branches
-```
-
-Shows CI pipeline status (●/◌/✗), line diffs since merge-base, and LLM-generated branch
-summaries for every branch — including branches that don't have a local worktree checked out.
-
-CI indicators are clickable links to the PR or pipeline page.
-
-## Per-branch variables
-
-Store arbitrary state per branch, accessible from hook templates as `{{ vars.key }}`:
-
-```sh
-wt config state vars set env=staging
-wt config state vars get env
-```
-
-Use cases:
-- Stick a branch to a deployment environment (`{{ vars.env | default("dev") }}`)
-- Parametrise aliases per branch
-- Coordinate state across pipeline steps (see Database recipe above)

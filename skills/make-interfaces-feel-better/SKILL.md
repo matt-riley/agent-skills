@@ -47,7 +47,6 @@ Check the running UI for concentric nested radii, optical icon alignment, text w
 
 ## Reference files
 
-- [references/typography.md](references/typography.md) — text wrapping, font smoothing, tabular numbers
-- [references/surfaces.md](references/surfaces.md) — border radius, optical alignment, shadows, image outlines, hit areas
-- [references/animations.md](references/animations.md) — interruptible animations, enter/exit transitions, icon animations, scale on press
-- [references/performance.md](references/performance.md) — transition specificity and `will-change` usage
+- `references/typography.md` — text wrapping, font smoothing, tabular numbers.
+- `references/surfaces.md` — radius, optical alignment, shadows, image outlines, hit areas.
+- `references/animations.md` — transitions, `will-change`, enter and exit, icon swaps, press scale.

@@ -31,7 +31,7 @@ Before editing, list every proposed file and drop anything excluded or not stric
 
 ## Workflow
 
-**Config:** Follow `references/neovim-config.md` and verify the loaded configuration with `references/neovim-config-runtime-checks.md`.
+**Config:** Follow `references/neovim-config.md`. Prove which config is loaded before trusting a repro, and validate UI symptoms in a real TTY.
 
 **Plugin:** Use `references/plugin-structure.md` for patterns and templates. Apply only the requested steps:
 
@@ -60,5 +60,5 @@ Before editing, list every proposed file and drop anything excluded or not stric
 
 ## Reference files
 
-- [`references/plugin-structure.md`](references/plugin-structure.md) — plugin layout, config defaults, plenary tests, CI workflows, vimdoc, and release automation
-- [`references/neovim-config.md`](references/neovim-config.md) — the config path: user-level Neovim configuration (init.lua, plugin managers, LSP wiring, startup validation).
+- `references/neovim-config.md` — config targeting, isolation, `vim.pack`, Blink, Copilot, LSP, and API edge cases.
+- `references/plugin-structure.md` — plugin layout, setup, plenary tests, CI workflows, vimdoc, and release templates.

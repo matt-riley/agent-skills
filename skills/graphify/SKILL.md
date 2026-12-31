@@ -25,7 +25,7 @@ No graph is needed for routine edits, search, explanation, or architecture work.
 
 ## Inputs to gather
 
-Corpus path(s) or URL, requested operation, and flags such as `--deep`, `--update`, or `--cluster-only`.
+Corpus path(s) or URL, requested operation, and flags such as `--mode deep`, `--update`, or `--cluster-only`.
 
 ## First move
 
@@ -33,27 +33,19 @@ Check `graphify-out/graph.json`. For questions about an existing graph, apply th
 
 ## Workflow
 
-- **Query:** If the CLI is unavailable, traverse the JSON inline with NetworkX. Answer only from graph output; quote `source_location` for specific facts.
+- **Query:** If the CLI is unavailable, use `scripts/query_graph.py` (NetworkX; see `references/query.md`). Answer only from graph output; quote `source_location` for specific facts.
 - **Build:** Confirm the user wants a persistent artifact. Follow [`references/default-build-workflow.md`](references/default-build-workflow.md) in order: setup, detection, extraction, construction, clustering, labeling, export, cleanup, and reporting. Load it only for fresh builds, GitHub clones, multi-path merges, or `--help`. Make extraction and export settings explicit for mixed media.
 - **Maintenance:** Prefer `--update` for new or changed files. Use `--cluster-only` to recluster without re-extracting. Follow the focused references below.
 
 ### Interpreter guard for subcommands
 
-Before `--update`, `--cluster-only`, `query`, `path`, `explain`, or `add`, recover the interpreter if the marker is missing:
+Before `--update`, `--cluster-only`, `query`, `path`, `explain`, or `add`, recover the interpreter if the marker is missing. Run from the project root; this never installs anything:
 
 ```bash
-if [ ! -f graphify-out/.graphify_python ]; then
-    GRAPHIFY_BIN=$(which graphify 2>/dev/null)
-    if [ -n "$GRAPHIFY_BIN" ]; then
-        PYTHON=$(head -1 "$GRAPHIFY_BIN" | tr -d '#!')
-        case "$PYTHON" in *[!a-zA-Z0-9/_.-]*) PYTHON="python3" ;; esac
-    else
-        PYTHON="python3"
-    fi
-    mkdir -p graphify-out
-    "$PYTHON" -c "import sys; open('graphify-out/.graphify_python', 'w', encoding='utf-8').write(sys.executable)"
-fi
+bash <skill-dir>/scripts/ensure_python.sh --guard
 ```
+
+`<skill-dir>` is the directory of this file.
 
 ## Guardrails
 
@@ -79,4 +71,7 @@ Verify Graphify installation at Step 1, nodes before clustering, and outputs on 
 - `references/add-watch.md` — Add URL and watch-mode flows
 - `references/hooks.md` — Post-commit auto-rebuild hook and native `CLAUDE.md` integration
 - `references/exports.md` — Wiki, Neo4j, SVG, GraphML, MCP, and benchmark exports
+- `scripts/ensure_python.sh` — Find or install Graphify and record its interpreter
+- `scripts/pipeline.py` — Deterministic build, update, transcription, and ingest steps
+- `scripts/query_graph.py` — Query, path, and explain without the CLI
 - `.graphify_version` — Current graphify version for compatibility checks

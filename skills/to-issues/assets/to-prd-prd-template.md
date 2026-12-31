@@ -11,10 +11,8 @@
 ## User Stories
 
 1. As a [actor], I want [feature], so that [benefit]
-2. As a [actor], I want [feature], so that [benefit]
-3. As a [actor], I want [feature], so that [benefit]
 
-[Extend this list until it covers primary flows, edge cases, operator/admin roles, permissions, failure modes, and recovery paths that matter for the feature.]
+[Extend to cover the flows, edge cases, roles, failures, and recovery paths that matter.]
 
 ## Implementation Decisions
 
@@ -22,15 +20,13 @@
 - [Interface, contract, schema, or API implication]
 - [Architectural, rollout, or interaction decision]
 
-[Do not include file paths or code snippets. Describe responsibilities, interfaces, and decisions.]
+[No file paths or code snippets.]
 
 ## Testing Decisions
 
 - [What external behavior must be validated]
 - [Which modules or surfaces should be tested]
 - [Closest prior art in the codebase]
-
-[Prefer behavior-focused tests over implementation-detail assertions.]
 
 ## Out of Scope
 

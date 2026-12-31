@@ -19,7 +19,7 @@ Add or debug Go unit and integration tests, diagnose build or toolchain failures
 
 ## Do not use this skill when
 
-Use `http-api` for endpoint contracts and auth assertions, `code-generation` first for stale generated inputs, and `database-migrations` for schema changes.
+Use `http-api` for endpoint contracts and auth assertions, `code-generation` first for stale generated inputs, and `database-migrations` for schema changes. Use `go-error-patterns` for error-type design, `systematic-debugging` when the cause could lie outside Go code, and `implementation-review` for merge readiness.
 
 ## Inputs to gather
 
@@ -40,7 +40,7 @@ go test -v -run TestName ./pkg/...  # single test, verbose
 
 ### Debugging failures
 
-1. **Build, toolchain, or CI-only:** follow `references/go-build-and-test.md` and `references/go-build-and-test-toolchain-environment-checklist.md` before editing tests. Check `GOROOT`/`GOTOOLDIR` overrides, version mismatches, and `govulncheck` stdlib findings.
+1. **Build, toolchain, or CI-only:** follow `references/go-build-and-test.md` before editing tests.
 2. **Generated package won't compile:** run `make generate` and retry.
 3. **Single failure:** isolate with `go test -v -run TestName ./path/to/pkg`.
 4. **DB failure:** verify `DATABASE_URL` is set and migrations applied.
@@ -60,14 +60,6 @@ New features need tests before merge. Isolate cases so order doesn't matter. Rep
 
 Rerun the isolated test after each suspected fix, then the broader repo target before claiming readiness. Report reproduction, diagnosis, changed behavior covered, and both results.
 
-## Examples
-
-- Isolate a domain test broken by a field rename.
-- Cover a new repository method on SQLite and Postgres.
-- Diagnose a CI failure that won't reproduce locally.
-
 ## Reference files
 
-- [`references/examples.md`](references/examples.md) — concrete user utterances, expected behaviour, and model answer shapes
-- [`references/edge-cases.md`](references/edge-cases.md) — near-miss requests, partial matches, and first-attempt failure patterns
-- [`references/go-build-and-test.md`](references/go-build-and-test.md) — build, toolchain, and CI-parity diagnosis
+- [`references/go-build-and-test.md`](references/go-build-and-test.md) — toolchain overrides, version mismatches, `govulncheck` stdlib findings, and CI-parity diagnosis

@@ -9,7 +9,7 @@ Start with the skill whose deliverable most directly matches the user's request,
 
 Start with these when the request matches them directly:
 
-- `testing-workflows` — default test/debug loop for Go changes and unexpected failures
+- `testing-workflows` — default build, vet, test, and debug loop for Go changes and unexpected failures
 - `implementation-review` — review completed code or draft and harden a plan
 - `security-basics` — cross-cutting auth, request-handling, and data-exposure guardrails
 - `code-generation` — prerequisite overlay when generated output may be stale
@@ -81,7 +81,6 @@ Load them only when the current harness exposes those tools; otherwise surface t
 
 ### Go development
 
-- `testing-workflows` — build, vet, and test Go packages with correct module and toolchain usage
 - `go-cli-development` — develop, structure, and release Go CLI tools with cobra, goreleaser, and Homebrew
 - `go-docker-builds` — containerize Go services with multi-stage Docker builds, scratch images, health checks, and CI
 - `go-error-patterns` — apply idiomatic Go error wrapping, sentinel values, and `errors.As`/`errors.Is` patterns

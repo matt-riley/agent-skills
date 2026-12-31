@@ -4,8 +4,6 @@ Load this when the user asked to install the post-commit hook or wire graphify i
 
 ## For git commit hook
 
-Install a post-commit hook that auto-rebuilds the graph after every commit. No background process needed - triggers once per commit, works with any editor.
-
 ```bash
 graphify hook install    # install
 graphify hook uninstall  # remove
@@ -16,8 +14,6 @@ After every `git commit`, the hook detects which code files changed (via `git di
 
 If a post-commit hook already exists, graphify appends to it rather than replacing it.
 
----
-
 ## For native CLAUDE.md integration
 
 Run once per project to make graphify always-on in Claude Code sessions:
@@ -26,7 +22,7 @@ Run once per project to make graphify always-on in Claude Code sessions:
 graphify claude install
 ```
 
-This writes a `## graphify` section to the local `CLAUDE.md` that instructs Claude to check the graph before answering codebase questions and rebuild it after code changes. No manual `/graphify` needed in future sessions.
+This writes a `## graphify` section to the local `CLAUDE.md` that instructs Claude to check the graph before answering codebase questions and rebuild it after code changes.
 
 ```bash
 graphify claude uninstall  # remove the section

@@ -1,24 +1,23 @@
-# Agent Governance — Framework Integration Notes
+# Framework integration
 
-This reference documents how to apply the governance patterns from `agent-governance` to specific agent frameworks.
+Apply `govern()` from [policy-patterns.md](policy-patterns.md) at the tool boundary, and call `start_request()` once per agent run. The framework decorator goes outside `@govern`, so the framework registers the governed function.
 
-## Supported frameworks
+| Framework | Integration |
+|-----------|-------------|
+| **PydanticAI** | `@agent.tool` above `@govern(policy, audit)` |
+| **OpenAI Agents SDK** | `@function_tool` above `@govern(policy, audit)` |
+| **CrewAI** | Wrap `tool.func` for every tool of each `crew.agents` entry before `crew.kickoff()` |
+| **LangChain** | Wrap the callable before building the tool |
+| **AutoGen** | Wrap the function before registering it with the assistant |
 
-| Framework | Integration approach |
-|-----------|---------------------|
-| **PydanticAI** | `@agent.tool` + `@govern(policy)` decorators |
-| **CrewAI** | Wrap `tool.func` on each crew agent before `crew.kickoff()` |
-| **OpenAI Agents SDK** | `@function_tool` + `@govern(policy)` decorators |
-| **LangChain** | Wrap tool callables with the governance decorator before passing to the agent |
-| **AutoGen** | Apply at the tool-function level before registering with the assistant |
+```python
+@agent.tool
+@govern(policy, audit)
+async def search_docs(ctx, query: str) -> str:
+    """Search the knowledge base."""
+    return await kb.search(query)
+```
 
-## Governance level selection
+`govern()` wraps async tools. For a synchronous one, write the wrapper without `async` and `await`; do not hand a coroutine to a framework that expects a plain result.
 
-Match strictness to operational risk:
-
-- **Internal/dev** — audit-only, no restrictions
-- **Standard production** — allowlist + content filters + rate limiting
-- **Compliance-critical** — all controls + human approval for sensitive operations
-- **Locked** — allowlist only, no dynamic tools, full audit trail
-
-See the governance patterns in `../SKILL.md` for full Python code examples including `GovernancePolicy`, `govern()` decorator, `TrustScore`, and `AuditTrail`.
+`functools.wraps` keeps the tool's name. When wrapping in a loop, check that `func.__name__` is the name in the policy, because lambdas and shared helpers are not.

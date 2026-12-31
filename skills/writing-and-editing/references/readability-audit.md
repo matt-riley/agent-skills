@@ -1,7 +1,5 @@
 # Readability audit reference
 
-Use this file when the task is a prose audit on already-written multi-paragraph text.
-
 ## What to check
 
 1. paragraph structure
@@ -33,9 +31,3 @@ Use this file when the task is a prose audit on already-written multi-paragraph 
 ### What's working
 [Specific strong sentences, transitions, headings, or paragraphs worth keeping.]
 ```
-
-## Guardrails
-
-- Read the full text before making sentence-level judgments.
-- Keep expected domain terms when the audience would reasonably know them.
-- Do not use this mode for titles, bios, taglines, or other short metadata strings.

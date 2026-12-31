@@ -1,9 +1,5 @@
 # Reverse prompt brief template
 
-Use this template when rewriting a rough ask into a concise execution brief.
-
-## Canonical brief
-
 ```md
 Goal:
 - <what should happen>
@@ -30,9 +26,36 @@ Recommended next phase:
 - <research | plan | implement>
 ```
 
-## Usage notes
+- Use exact `@` file or directory references when grounded. If unknown but not blocking, say so instead of inventing them.
+- For explicit success criteria or a definition of done, make every approval rule and check testable, and include the failure checks. Say which conditions cannot be verified yet.
+- Keep blockers outside the brief.
 
-- Prefer exact `@` file or directory references when they can be grounded safely.
-- Keep the brief short enough that it can be reused directly in a follow-up prompt.
-- If exact files are unknown but not blocking, say so plainly instead of inventing targets.
-- If a blocker remains, keep it outside the brief body so it is easy to act on separately.
+## Example
+
+Request: `Improve this prompt: audit @skills/README.md`
+
+```md
+Goal:
+- Audit `@skills/README.md` for unclear or overlapping routing
+
+Constraints:
+- Report only; do not edit files
+
+Deliverables:
+- Findings with the affected entry and a suggested fix
+
+Approval rule:
+- Every finding cites an entry in the file
+
+Exact files or directories:
+- `@skills/README.md`
+
+Assumptions:
+- "Audit" means routing clarity, not prose style
+
+Validation or checks:
+- Compare each finding with the named skill's `SKILL.md`
+
+Recommended next phase:
+- research
+```

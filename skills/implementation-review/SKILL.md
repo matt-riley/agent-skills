@@ -25,8 +25,7 @@ Use `review-comment-resolution` to implement feedback and `rpi-workflow` for a f
 
 When the deliverable is a plan rather than finished work, follow `references/plan-review.md`: draft or update the plan first, then review it for repo fit, feasibility, validation, rollout safety, and scope.
 
-- Reviewer-gated, multi-round approval uses [Jason](references/plan-review-personas/jason.md) and [Freddy](references/plan-review-personas/freddy.md) with the verdict tokens in `references/plan-review-review-verdicts.md`, unanimous per round, three rounds at most.
-- Reviewer prompts: `references/plan-review-reviewer-prompt.md`. Worked cases: `references/plan-review-examples.md`. Near misses: `references/plan-review-edge-cases.md`.
+- Reviewer-gated, multi-round approval uses [Jason](references/plan-review-personas/jason.md) and [Freddy](references/plan-review-personas/freddy.md) with the prompt and verdict tokens in `references/plan-review-review-verdicts.md`, unanimous per round, three rounds at most.
 - A plan is never "approved" by the same agent that wrote it; prefer a different model family, as for code review.
 
 ## Inputs to gather
@@ -35,7 +34,7 @@ Target revision, project instructions, approved requirements, changed files, val
 
 ## First move
 
-Freeze the target and share the same diff and evidence with every reviewer. Distinguish advisory review from an explicit approval gate.
+Freeze the target and share the same diff and evidence with every reviewer. Distinguish advisory review from an explicit approval gate; don't add a gate the user didn't request.
 
 ## Workflow
 
@@ -55,13 +54,11 @@ Stay read-only unless fixes are explicitly requested. Preserve unrelated work. P
 
 ## Validation
 
-- Confirm the reviewed revision, diff, and validation evidence are current.
+- Confirm the reviewed revision, diff, and validation evidence are current. Report missing validation as a gap, never as readiness.
 - State whether the review is advisory, blocked by requested changes, or approved under the requested rule.
 - Keep blockers, optional suggestions, residual risks, and follow-up work clearly separated.
 - If named reviewers or models are unavailable in the current harness, say so and provide the best available single-review result instead of pretending approvals occurred.
 
 ## Reference files
 
-- Read `references/examples.md` when you need concrete trigger examples or a response shape to mirror.
-- Read `references/edge-cases.md` when the request is a near miss, partially matches this skill, or the first attempt fails.
 - Read `references/reviewer-prompt.md` when preparing or normalizing reviewer prompts for a round.

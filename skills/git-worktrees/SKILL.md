@@ -35,7 +35,7 @@ Run `wt --version` before any other `wt` command. On success, prefer Worktrunk t
 ## Workflow
 
 1. Inspect `wt list` or `git worktree list` and `git branch --all`. Verify the repo root in nested checkouts or monorepos. Check for branch collisions, detached HEADs, stale registrations, sparse checkout, submodule or filesystem constraints as relevant.
-2. Match branch and path to the task using repo conventions or [naming defaults](assets/naming-examples.md). Fetch and verify the base before branching.
+2. Match branch and path to the task using repo conventions or [naming defaults](references/naming-conventions.md). Fetch and verify the base before branching.
 
 ### Worktrunk
 
@@ -54,7 +54,7 @@ Use `git worktree add` for a dedicated task branch and checkout. For missing dir
 ### Work and integration
 
 1. Verify directory and branch before edits. Keep edits, tests and commits inside that worktree. For configured LLM commits, use `wt step commit`.
-2. For local integration prefer `wt merge [target]`: squash, rebase, validate via `pre-merge`, fast-forward and clean up. Add `--no-squash` without `[commit.generation]` or to retain individual commits.
+2. For local integration prefer `wt merge [target]`: squash, rebase, validate via `pre-merge`, fast-forward the local target and clean up. It commits uncommitted and untracked files by default and does not fetch or push. Add `--no-squash` to retain individual commits, or when `[commit.generation]` is not configured.
 3. Alternatively, push and open a PR. Handle [review comments](../review-comment-resolution/SKILL.md) and [CI failures](../github-actions-failure-triage/SKILL.md) in the same lane before cleanup.
 4. After merge or deliberate retirement, use `wt remove` or `git worktree remove`. Prune stale metadata as needed.
 
@@ -84,12 +84,11 @@ wt remove test-wt-check           # cleans up
 
 ## Reference files
 
-- [Naming conventions and scheme](references/naming-conventions.md)
-- [Naming defaults and examples](assets/naming-examples.md)
+- [Naming conventions](references/naming-conventions.md) — lane types, IDs and ignoring `.worktrees/`
 - [Recovery and cleanup guide](references/recovery-and-cleanup.md)
 - [Worktrunk command equivalents](references/worktrunk-commands.md)
-- [Worktrunk config reference](references/config-reference.md) — complete config key reference with defaults
-- [Worktrunk hooks reference](references/hooks-reference.md) — all hook types, template variables, filters, pipeline syntax
-- [Worktrunk LLM commit setup](references/llm-commits-setup.md) — commit generation config for Claude Code, Codex, llm CLI, aichat
+- [Worktrunk config reference](references/config-reference.md) — config keys with defaults
+- [Worktrunk hooks reference](references/hooks-reference.md) — hook types, a complete example, template variables and filters
+- [Worktrunk LLM commit setup](references/llm-commits-setup.md) — commands by tool and custom templates
 - [Worktrunk merge pipeline](references/merge-pipeline.md) — `wt merge` pipeline, flags, and `wt step` sub-commands
-- [Worktrunk parallel agent recipes](references/parallel-agents-recipes.md) — one-shot alias pattern, dev server per worktree, DB per worktree, cold-start elimination
+- [Worktrunk parallel agent recipes](references/parallel-agents-recipes.md) — launch alias, server and database per worktree, cold starts, branch state

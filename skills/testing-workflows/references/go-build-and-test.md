@@ -1,103 +1,52 @@
-<!-- Merged from the former `go-build-and-test` skill. -->
+# Go build, toolchain, and CI parity
 
-# Go build and test
+## Capture before editing
 
-Use this skill when a Go repository is failing to build or test and the next move is to verify toolchain state, reproduce the failure across the affected packages, and separate code defects from environment or CI-parity problems.
+- The exact failing command, full output, and affected package or CI job. Note whether it fails locally, only in CI, or on one OS.
+- The active toolchain and any overrides, compared with the version pinned in `go.mod` and CI:
 
-## Use this skill when
+```sh
+go version
+go env GOROOT GOTOOLDIR GOPATH GOVERSION
+env | grep -E '^(GOROOT|GOTOOLDIR|GOPATH|GOTOOLCHAIN|GOFLAGS)='
+```
 
-- `go build`, `go test`, or the repository's Go validation command is failing.
-- A Go CI job fails but local commands appear green.
-- Toolchain mismatches, stale `GOROOT` or `GOTOOLDIR` overrides, or `GOPATH` confusion may be loading the wrong standard library or tools.
-- `govulncheck` reports standard-library findings that may already be fixed in a newer Go patch release.
-- Tests appear flaky because of platform assumptions, background writes, or `t.TempDir()` cleanup races.
-- A Go test depends on repo fixture files and may be reading local-only or ignored files that CI does not have.
+Reproduce with the repo's Go command, or `go build` and `go test` on the affected packages, never a single file. Then decide: toolchain mismatch, CI parity or test isolation, or a package code defect. Rule out the first two before changing code.
 
-## Do not use this skill when
+## Toolchain mismatch
 
-- The real question is about Go error-constructor signatures, covariance, or concrete-vs-interface error design.
-- The cause is completely unknown across the system and you need language-agnostic root-cause investigation first.
-- The task is mainly about API-boundary validation or schema typing rather than build, test, or toolchain behavior.
+A correct `go version` does not rule out stale `GOROOT` or `GOTOOLDIR` exports. Unset any that point at an older install.
 
-## Routing boundary
+| Variable                | Check                                                                       |
+| ----------------------- | --------------------------------------------------------------------------- |
+| `GOROOT`                | Matches the active `go` binary; stale overrides survive toolchain upgrades  |
+| `GOPATH`, `GOMODCACHE`  | Writable and owned by the right user                                        |
+| `GOPROXY`               | Expected proxy, or `direct` for private modules; firewalls block downloads  |
+| `GOPRIVATE`/`GONOSUMDB` | Cover private module hosts, or checksum lookups fail                        |
+| `CGO_ENABLED`           | `0` for Lambda or static binaries, `1` if CGo is required                   |
+| `GOOS`, `GOARCH`        | Match the target; a wrong-architecture build can still pass local tests     |
 
-| Situation | Use this skill? | Route instead |
-| --- | --- | --- |
-| `go build ./...` or `go test ./...` fails in one or more packages | Yes | - |
-| `govulncheck` reports only standard-library findings fixed in a later Go patch | Yes | Stay here and update the pinned Go toolchain before changing workflow policy |
-| Linux CI fails with a late `TempDir` cleanup or background-event race | Yes | Stay here and investigate test isolation |
-| The problem is `func(string) *DomainError` vs `func(string) error` or error-type design | No | [`go-error-patterns`](../go-error-patterns/SKILL.md) |
-| The failure signal is vague and no one knows whether the cause is Go code, config, or infrastructure | No | [`systematic-debugging`](../systematic-debugging/SKILL.md) |
+```sh
+unset GOROOT GOTOOLDIR   # also remove the export from the shell profile
+go clean -cache          # reset the build cache
+go clean -modcache       # reset a corrupt module cache; forces re-download
+go mod download && go mod verify
+```
 
-## Inputs to gather
+## `govulncheck` findings
 
-**Required before editing**
+1. Run `govulncheck -show=traces ./...`. A finding whose trace never reaches your code is advisory.
+2. If every finding is in the standard library and fixed in a later Go patch, update the pinned toolchain (`go get go@<version>` or the `toolchain` directive in `go.mod`, plus CI pins). Do this before considering allowlists or workflow exceptions.
+3. For Lambda or containers, check the runtime Go version as well as the build toolchain.
 
-- The exact failing command and full output.
-- The affected package path or CI job name.
-- `go version` plus the active `go env GOROOT GOTOOLDIR GOPATH GOVERSION` output.
-- Any exported shell overrides for `GOROOT`, `GOTOOLDIR`, or `GOPATH`.
-- Whether the failure reproduces locally, in CI only, or on one operating system.
+## Passes locally, fails in CI
 
-**Helpful if present**
+- **OS and timing:** `t.TempDir()` cleanup races with goroutines or finished-event writes that outlive the test, often only on Linux. Wait for them before the test returns.
+- **Fixtures:** tests may read only tracked files, never ignored paths or local dotfiles. Confirm with `git ls-files <path>`.
+- **Modules:** `go mod tidy && git diff --exit-code go.mod go.sum`.
+- **CGo:** CI often sets `CGO_ENABLED=0`, which breaks tests that need CGo.
+- **Toolchain:** compare the CI job's `go env` with local output.
 
-- The pinned Go version from `go.mod`, CI config, or toolchain setup.
-- Recent changes touching Go packages, test fixtures, or workflow pins.
-- A list of repo files the failing test reads as samples or fixtures.
+## Fix and confirm
 
-**Only investigate if encountered**
-
-- Whether `govulncheck` findings are stdlib-only and already fixed upstream in a later patch release.
-- Whether tests using `t.TempDir()` return before background goroutines or finished-event writes complete.
-- Whether CLI plumbing really needs a framework; prefer stdlib first and ask before introducing Cobra or similar packages.
-
-## First move
-
-1. Reproduce the failure with the repository's existing Go command, or fall back to `go build ./...` and `go test ./...` scoped to the affected packages instead of a single file.
-2. Capture `go version`, `go env GOROOT GOTOOLDIR GOPATH GOVERSION`, and any exported shell overrides before changing code.
-3. Decide whether the first branch is toolchain mismatch, CI-parity/test-isolation, or a real package code failure.
-
-## Workflow
-
-1. Re-run the failing Go command at package scope so you are debugging the real build or test surface, not one edited file in isolation.
-2. Verify the active toolchain before blaming code: compare `go version`, `go env`, and shell exports, and unset stale `GOROOT` or `GOTOOLDIR` overrides if they point at an older install than the active Go binary.
-3. If the failure is from `govulncheck`, check whether every finding is in the standard library and already fixed in a later patch release; if so, update the repo's Go toolchain pin first instead of adding allowlists or changing workflow wiring.
-4. If CI fails but local runs pass, compare OS assumptions, filesystem behavior, and event timing. For tests using `t.TempDir()` with invalid roots or background diagnostics, wait for late finished-event delivery before the test returns so Linux cleanup does not race pending writes.
-5. Audit fixture and sample-file usage. Tests that read repository files must depend only on tracked files that exist in CI, never local-only dotfiles or ignored paths.
-6. Once environment and parity issues are eliminated, apply the smallest code or test fix in the affected package and rerun the same build and test commands to confirm the failure is resolved.
-
-## Outputs
-
-- A confirmed diagnosis of whether the failure was caused by toolchain state, CI/test isolation, tracked-file assumptions, or package code.
-- The smallest validated fix, such as an unset override, updated Go pin, isolated test change, or package code change.
-- A note when the issue should be rerouted to [`go-error-patterns`](../go-error-patterns/SKILL.md) or [`systematic-debugging`](../systematic-debugging/SKILL.md) instead of continuing here.
-
-## Guardrails
-
-- Do not patch one file and declare success without rerunning the relevant package-level build and test commands.
-- Do not add allowlists or workflow exceptions for stdlib-only `govulncheck` findings before checking whether a Go patch update fixes them.
-- Do not trust stale `GOROOT` or `GOTOOLDIR` exports just because `go version` looks correct; verify the full environment.
-- Do not let tests depend on ignored or untracked repository files.
-- Do not edit generated files manually; run the repository's established generation commands instead.
-- Prefer the standard library first, but ask before introducing a package like Cobra for CLI plumbing rather than rejecting it automatically.
-
-## Validation
-
-- Re-run the same failing Go command and confirm it now passes for the affected packages.
-- Re-check `go version` and `go env` if the fix touched toolchain pins or environment overrides.
-- Confirm any fixture files used by tests are tracked in git and present in CI.
-- Smoke test:
-  - should trigger: "GitHub Actions says `go test ./...` passes locally but fails on Linux with a TempDir cleanup error in our Go package."
-  - should not trigger: "Why does `func(string) *ValidationError` not satisfy `func(string) error` in Go?" (→ `go-error-patterns`)
-
-## Examples
-
-- "Our Go CI job started failing after a toolchain update and I need to figure out whether `GOROOT` or `GOTOOLDIR` is stale."
-- "`govulncheck` is red on a Dependabot PR, but the report only mentions standard-library packages."
-- "This Go test passes on macOS and fails on Linux because a background event writes after `t.TempDir()` cleanup."
-
-## Reference files
-
-- [`references/go-build-and-test-toolchain-environment-checklist.md`](references/go-build-and-test-toolchain-environment-checklist.md) — `go env` key matrix, stale-override reset commands, `govulncheck` stdlib-finding triage steps, and CI fixture-file audit
-- [`../go-error-patterns/SKILL.md`](../go-error-patterns/SKILL.md) — adjacent Go skill for covariance and error-design questions
-- [`../systematic-debugging/SKILL.md`](../systematic-debugging/SKILL.md) — route here when the failure is too ambiguous for a Go-specific triage workflow
+Make the smallest fix in the affected package. Rerun the original failing command at package scope, and recheck `go version` and `go env` after changing pins or overrides. Never hand-edit generated files. Prefer the standard library, and ask before adding a dependency such as Cobra.

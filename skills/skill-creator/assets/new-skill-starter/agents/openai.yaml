@@ -1,0 +1,5 @@
+interface:
+  display_name: "Example Skill"
+  short_description: "Use when <specific request or situation>. Not when <adjacent skill> is more appropriate."
+policy:
+  allow_implicit_invocation: true

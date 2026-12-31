@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 from __future__ import annotations
+import ast
 import json
 import re
 import subprocess
@@ -195,12 +196,60 @@ def validate_stable_trigger_evals(skill_path, skill_dir, fm, errors):
         fail(errors, f'{skill_path}: stable skills must include trigger evals')
 
 
+MARKDOWN_LINK_RE = re.compile(r'\]\(([^)\s]+)[^)]*\)')
+ACTIVATION_HEADING_RE = re.compile(r'^## (?:Use this skill when|Do not use this skill when)\s*$', re.M)
+DUPLICATE_MIN_WORDS = 25
+
+
+def support_markdown(skill_dir):
+    """Authored support docs. Fixtures and the copy-ready starter are templates, not docs."""
+    for path in sorted(skill_dir.rglob('*.md')):
+        rel = path.relative_to(skill_dir).as_posix()
+        if rel != 'SKILL.md' and not rel.startswith(('scripts/tests/', 'assets/new-skill-starter/')):
+            yield path
+
+
+def validate_support_doc_links(path, body, errors):
+    """Relative links in a support doc resolve from that doc, as Markdown viewers do."""
+    for target in MARKDOWN_LINK_RE.findall(strip_fences(body)):
+        if re.match(r'[a-z][a-z0-9+.-]*:|[/#<{$]', target, re.I):
+            continue
+        target = re.split(r'[#?]', target, maxsplit=1)[0]
+        if target and not (path.parent / target).exists():
+            fail(errors, f'{path}: broken relative link: {target}')
+
+
+def validate_no_activation_headings(skill_dir, path, body, errors):
+    """References load after activation, so routing sections there are dead weight."""
+    if path.relative_to(skill_dir).parts[0] == 'references' and ACTIVATION_HEADING_RE.search(strip_fences(body)):
+        fail(errors, f'{path}: activation headings belong only in SKILL.md')
+
+
+def validate_duplicate_paragraphs(skill_dir, errors):
+    seen = {}
+    paths = [skill_dir / 'SKILL.md', *sorted((skill_dir / 'references').rglob('*.md'))]
+    for path in paths:
+        for block in re.split(r'\n\s*\n', strip_fences(path.read_text())):
+            text = ' '.join(block.split())
+            if len(text.split()) < DUPLICATE_MIN_WORDS:
+                continue
+            first = seen.setdefault(text, path)
+            if first != path:
+                fail(errors, f'{path}: paragraph duplicated from {first.relative_to(skill_dir)}: {text[:60]!r}')
+
+
 def validate_scripts(skill_dir, errors):
-    for script in sorted((skill_dir / 'scripts').glob('*.sh')) if (skill_dir / 'scripts').exists() else []:
+    scripts = skill_dir / 'scripts'
+    for script in sorted(scripts.glob('*.sh')):
         proc = subprocess.run(['bash', '-n', str(script)], text=True, capture_output=True)
         if proc.returncode != 0:
             detail = proc.stderr.strip() or f'exit {proc.returncode}'
             fail(errors, f'{script}: bash syntax check failed: {detail}')
+    for script in sorted(scripts.glob('*.py')):
+        try:
+            ast.parse(script.read_text(), filename=str(script))
+        except SyntaxError as exc:
+            fail(errors, f'{script}: python syntax check failed: {exc}')
 
 
 def validate_readme(root, skill_names, errors):
@@ -306,17 +355,12 @@ def main():
         validate_support_links(skill_dir, skill_path, body, errors)
         validate_stable_trigger_evals(skill_path, skill_dir, fm, errors)
         validate_scripts(skill_dir, errors)
-        # Also validate inter-skill links inside authored support markdown under the skill.
-        for support_md in sorted(skill_dir.rglob('*.md')):
-            if support_md == skill_path:
-                continue
-            if support_md.relative_to(skill_dir).as_posix().startswith('scripts/tests/'):
-                continue
-            try:
-                support_body = support_md.read_text()
-            except Exception:
-                continue
+        validate_duplicate_paragraphs(skill_dir, errors)
+        for support_md in support_markdown(skill_dir):
+            support_body = support_md.read_text()
             validate_inter_skill_links(support_md, support_body, skill_names, errors)
+            validate_support_doc_links(support_md, support_body, errors)
+            validate_no_activation_headings(skill_dir, support_md, support_body, errors)
         trigger_file = skill_dir / 'evals' / 'trigger-queries.json'
         evals_file = skill_dir / 'evals' / 'evals.json'
         if trigger_file.exists():

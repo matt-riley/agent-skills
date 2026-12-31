@@ -1,8 +1,6 @@
 # Reviewer prompt templates
 
-Use these when the user asks for implementation review, named reviewer models, or unanimous approval before changes are considered done. Run the Standards and Spec reviewers separately (in parallel when the harness supports subagents) and report their findings under separate headings. Do not merge or re-rank across the two.
-
-When you pick the reviewer model yourself, prefer a different model family from the one that wrote the change.
+Append the shared context block to each reviewer's prompt.
 
 ## Shared context block
 
@@ -59,20 +57,6 @@ If no spec exists, return "no spec available" and skip.
 <shared context block>
 ```
 
-## Blast-radius check
+## Consolidate
 
-The orchestrator owns this, not a reviewer. Name the one fact the change is safe because of, look past the diff for what a symbol search will not show (wire formats, persisted data, flags, other readers of the same bytes), then record how far the fact got:
-
-1. asserted
-2. pointed at a real `file:line`
-3. walked the bad case and showed it cannot happen
-4. ran a script or test that exercises the real code
-
-Anything short of 4 is reported as **unproven**.
-
-## Consolidation rules
-
-- Treat `REQUEST_CHANGES` as blocking.
-- Merge duplicate findings within an axis, never across Standards and Spec.
-- Preserve reviewer-specific concerns when they are materially different.
-- After revising the implementation, send the updated revision back to the full reviewer set.
+Merge duplicate findings within an axis, never across Standards and Spec. Keep materially different concerns separate.

@@ -59,7 +59,7 @@ Run project lint, tests, and browser checks for code changes. Check trigger cove
 
 ## Examples
 
-**Branded `<select>`:** see `references/css.md` (selectors/scoping) for `appearance: base-select` + `::picker(select)`.
+**Branded `<select>`:** see `references/css.md` (form controls and browser UI) for `appearance: base-select` + `::picker(select)`.
 
 **Dialog entry/exit and passkey registration:**
 

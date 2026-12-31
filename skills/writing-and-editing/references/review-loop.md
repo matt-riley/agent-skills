@@ -1,7 +1,5 @@
 # Fresh-reader review loop
 
-Use this checklist when a complete draft exists and you want a final structure-and-content pass before handing it back.
-
 ## Checklist
 
 - Can a new reader understand the purpose from the title and opening paragraph?
@@ -17,7 +15,4 @@ Use this checklist when a complete draft exists and you want a final structure-a
 - Are domain terms or acronyms defined when a fresh reader would need them?
 - Would someone revisiting the document later still know what action to take?
 
-## Handoff rule
-
-- Stay in `draft` mode when structure or content still needs work.
-- Switch to `readability-audit` only after the structure is settled and the remaining issue is prose quality.
+Fix structure and content before switching to `readability-audit` for prose quality.

@@ -1,30 +1,23 @@
-# CI/CD Workflows for Terraform
+# CI/CD Workflows
 
-> **Part of:** [terraform-skill](../SKILL.md)
-> **Purpose:** CI/CD integration patterns for Terraform/OpenTofu
+Pipeline shape for Terraform/OpenTofu: validate → test → plan → policy/security → approval → apply the reviewed plan. For OpenTofu, swap `terraform` for `tofu`.
 
-This document provides detailed CI/CD workflow templates and optimization strategies for infrastructure-as-code pipelines.
+- [GitHub Actions](#github-actions)
+- [GitLab CI](#gitlab-ci)
+- [Locking and concurrency](#locking-and-concurrency)
+- [OIDC trust](#oidc-trust-policy-correctness)
+- [Drift detection](#drift-detection--alert-do-not-auto-apply)
+- [Atlantis](#atlantis)
+- [Test cost and cleanup](#test-cost-and-cleanup)
+- [Troubleshooting](#troubleshooting)
+- [LLM mistake checklist](#llm-mistake-checklist--cicd)
 
----
+## GitHub Actions
 
-## Table of Contents
-
-1. [GitHub Actions Workflow](#github-actions-workflow)
-2. [GitLab CI Template](#gitlab-ci-template)
-3. [Cost Optimization](#cost-optimization)
-4. [Automated Cleanup](#automated-cleanup)
-5. [Best Practices](#best-practices)
-
----
-
-## GitHub Actions Workflow
-
-### Complete Example
+The apply job must consume the plan artifact that was reviewed; it never re-plans.
 
 ```yaml
-# .github/workflows/terraform.yml
 name: Terraform
-
 on:
   push:
     branches: [main]
@@ -36,401 +29,103 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
-
-      - name: Terraform Format
-        run: terraform fmt -check -recursive
-
-      - name: Terraform Init
-        run: terraform init
-
-      - name: Terraform Validate
-        run: terraform validate
-
+      - run: terraform fmt -check -recursive
+      - run: terraform init
+      - run: terraform validate
       - uses: terraform-linters/setup-tflint@v4
-        with:
-          tflint_version: v0.50.3
-      - name: TFLint Init
-        run: tflint --init
-      - name: TFLint
-        run: tflint
+      - run: tflint --init && tflint
+      - run: terraform test                    # 1.6+
 
-  test:
+  plan:
     needs: validate
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
-
-      - name: Run Terraform Tests
-        run: terraform test
-
-      # Or for Terratest:
-      - name: Setup Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: 'stable'
-
-      - name: Run Terratest
-        run: |
-          cd tests
-          go test -v -timeout 30m -parallel 4
-
-  plan:
-    needs: test
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
-
-      - name: Terraform Init
-        run: terraform init
-
-      - name: Terraform Plan
-        run: terraform plan -out=tfplan
-
-      - name: Upload Plan
-        uses: actions/upload-artifact@v4
+      - run: terraform init
+      - run: terraform plan -out=tfplan
+      - uses: actions/upload-artifact@v4       # may hold secrets: restrict access and retention
         with:
           name: tfplan
           path: tfplan
 
   apply:
     needs: plan
-    runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    environment: production
+    runs-on: ubuntu-latest
+    environment: production                    # required reviewers: Settings -> Environments
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
-
-      - name: Download Plan
-        uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
           name: tfplan
-
-      - name: Terraform Init
-        run: terraform init
-
-      - name: Terraform Apply
-        run: terraform apply tfplan
+      - run: terraform init
+      - run: terraform apply -lock-timeout=10m tfplan
 ```
 
-### With Cost Estimation (Infracost)
+- Pin third-party actions to a full commit SHA, and pin the Terraform version in `setup-terraform`.
+- Several environments: one workflow per environment, or a reusable `workflow_call` workflow with an `environment` input.
+- **Security stage:** run `trivy config .` and `checkov -d . --framework terraform`; see [security-compliance.md](security-compliance.md#scanning-and-policy).
+- **Cost estimate (Infracost):** after plan, use `infracost/actions/setup@v2`, then `infracost breakdown --path . --format json --out-file /tmp/infracost.json`, then `infracost/actions/comment@v1` with `behavior: update`.
+- **Plugin cache:** set `TF_PLUGIN_CACHE_DIR` so `init` writes to the cached path, and `mkdir -p` it before `init`: Terraform does not create it.
+
+  ```yaml
+  env:
+    TF_PLUGIN_CACHE_DIR: ${{ runner.temp }}/terraform-plugin-cache
+  steps:
+    - run: mkdir -p "$TF_PLUGIN_CACHE_DIR"
+    - uses: actions/cache@v4
+      with:
+        path: ${{ runner.temp }}/terraform-plugin-cache
+        key: ${{ runner.os }}-terraform-${{ hashFiles('**/.terraform.lock.hcl') }}
+  ```
+
+## GitLab CI
+
+Same stages. The parts that matter:
 
 ```yaml
-  cost-estimate:
-    needs: plan
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup Infracost
-        uses: infracost/actions/setup@v2
-        with:
-          api-key: ${{ secrets.INFRACOST_API_KEY }}
-
-      - name: Generate Cost Estimate
-        run: |
-          infracost breakdown --path . \
-            --format json \
-            --out-file /tmp/infracost.json
-
-      - name: Post Cost Comment
-        uses: infracost/actions/comment@v1
-        with:
-          path: /tmp/infracost.json
-          behavior: update
-```
-
----
-
-## GitLab CI Template
-
-```yaml
-# .gitlab-ci.yml
-stages:
-  - validate
-  - test
-  - plan
-  - apply
-
-variables:
-  TF_ROOT: ${CI_PROJECT_DIR}
-
-.terraform_template:
-  image: hashicorp/terraform:latest
-  before_script:
-    - cd ${TF_ROOT}
-    - terraform init
-
-validate:
-  extends: .terraform_template
-  stage: validate
-  script:
-    - terraform fmt -check -recursive
-    - terraform validate
-
-test:
-  extends: .terraform_template
-  stage: test
-  script:
-    - terraform test
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-    - if: '$CI_COMMIT_BRANCH == "main"'
-
 plan:
-  extends: .terraform_template
   stage: plan
   script:
+    - terraform init
     - terraform plan -out=tfplan
   artifacts:
-    paths:
-      - ${TF_ROOT}/tfplan
+    paths: [tfplan]
     expire_in: 1 week
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-    - if: '$CI_COMMIT_BRANCH == "main"'
 
 apply:
-  extends: .terraform_template
   stage: apply
   script:
+    - terraform init
     - terraform apply tfplan
-  dependencies:
-    - plan
+  dependencies: [plan]
+  resource_group: terraform-prod     # one job at a time
+  environment:
+    name: production
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
       when: manual
-  environment:
-    name: production
 ```
 
----
+Pin the `hashicorp/terraform` image tag; `latest` causes local/CI drift.
 
-## Cost Optimization
+## Locking and concurrency
 
-### Strategy
-
-1. **Use mocking for PR validation** (free)
-2. **Run integration tests only on main branch** (controlled cost)
-3. **Implement auto-cleanup** (prevent orphaned resources)
-4. **Tag all test resources** (track spending)
-
-### Example: Conditional Test Execution
+Serialize jobs that share a state instead of force-unlocking in automation:
 
 ```yaml
-# GitHub Actions
-test:
-  runs-on: ubuntu-latest
-  steps:
-    - name: Run Unit Tests (Mocked)
-      run: terraform test
-
-    - name: Run Integration Tests
-      if: github.ref == 'refs/heads/main'
-      env:
-        AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-        AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-      run: |
-        cd tests
-        go test -v -timeout 30m
+concurrency:
+  group: terraform-${{ matrix.environment }}   # one group per state
+  cancel-in-progress: false                    # queue; cancelling an apply leaves a stale lock
 ```
 
-### Cost-Aware Test Tags
+Use `-lock-timeout=10m` for the remaining contention. For PR environments, give each its own state key with `-backend-config` (see [partial configuration](state-management.md#partial-configuration)).
 
-```go
-// In Terratest
-terraformOptions := &terraform.Options{
-    TerraformDir: "../examples/complete",
-    Vars: map[string]interface{}{
-        "tags": map[string]string{
-            "Environment": "test",
-            "CreatedAt":   time.Now().Format(time.RFC3339),
-            "CreatedBy":   "CI",
-            "JobID":       os.Getenv("GITHUB_RUN_ID"),
-        },
-    },
-}
-```
+## OIDC Trust Policy Correctness
 
----
-
-## Automated Cleanup
-
-### Cleanup Script (Bash)
-
-```bash
-#!/bin/bash
-# cleanup-test-resources.sh
-# Resources are tagged with CreatedAt = ISO8601 timestamp (RFC3339).
-# AWS resourcegroupstaggingapi tag filters only support equality, so we
-# fetch by Environment=test and filter by timestamp client-side with jq.
-
-set -euo pipefail
-
-CUTOFF=$(date -u -d '2 hours ago' +%s)
-
-aws resourcegroupstaggingapi get-resources \
-  --tag-filters Key=Environment,Values=test \
-  --query 'ResourceTagMappingList[]' \
-  --output json | \
-  jq -r --argjson cutoff "$CUTOFF" '
-    .[]
-    | select(
-        any(.Tags[]; .Key == "CreatedAt" and (.Value | fromdateiso8601) < $cutoff)
-      )
-    | .ResourceARN
-  ' | while read -r arn; do
-    instance_id=$(echo "$arn" | grep -oP 'instance/\K[^/]+' || true)
-    if [ -n "$instance_id" ]; then
-      echo "Terminating instance: $instance_id"
-      aws ec2 terminate-instances --instance-ids "$instance_id"
-    fi
-  done
-```
-
-### Scheduled Cleanup (GitHub Actions)
-
-```yaml
-# .github/workflows/cleanup.yml
-name: Cleanup Test Resources
-
-on:
-  schedule:
-    - cron: '0 */2 * * *'  # Every 2 hours
-  workflow_dispatch:        # Manual trigger
-
-jobs:
-  cleanup:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: us-east-1
-
-      - name: Run Cleanup Script
-        run: ./scripts/cleanup-test-resources.sh
-```
-
----
-
-## Best Practices
-
-### 1. Separate Environments
-
-```yaml
-# Different workflows for different environments
-.github/workflows/
-  terraform-dev.yml
-  terraform-staging.yml
-  terraform-prod.yml
-```
-
-Or use reusable workflows:
-
-```yaml
-# .github/workflows/terraform-deploy.yml (reusable)
-on:
-  workflow_call:
-    inputs:
-      environment:
-        required: true
-        type: string
-
-jobs:
-  deploy:
-    environment: ${{ inputs.environment }}
-    # ... deployment steps
-```
-
-### 2. Require Approvals for Production
-
-```yaml
-# GitHub Actions — configure required reviewers on the `production`
-# environment in repo Settings -> Environments -> Protection rules.
-apply:
-  environment:
-    name: production
-```
-
-### 3. Use Remote State
-
-```hcl
-# backend.tf
-terraform {
-  backend "s3" {
-    bucket         = "my-terraform-state"
-    key            = "prod/terraform.tfstate"
-    region         = "us-east-1"
-    dynamodb_table = "terraform-locks"
-    encrypt        = true
-  }
-}
-```
-
-### 4. Implement State Locking
-
-```yaml
-# In CI, use -lock-timeout to handle concurrent runs
-- name: Terraform Apply
-  run: terraform apply -lock-timeout=10m tfplan
-```
-
-### 5. Cache Terraform Plugins
-
-```yaml
-# GitHub Actions — set TF_PLUGIN_CACHE_DIR so `terraform init` actually
-# writes into the cached path, then restore the cache between runs.
-jobs:
-  plan:
-    runs-on: ubuntu-latest
-    env:
-      TF_PLUGIN_CACHE_DIR: ${{ runner.temp }}/terraform-plugin-cache
-    steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
-
-      - name: Create plugin cache dir
-        run: mkdir -p "$TF_PLUGIN_CACHE_DIR"
-
-      - name: Cache Terraform Plugins
-        uses: actions/cache@v4
-        with:
-          path: ${{ runner.temp }}/terraform-plugin-cache
-          key: ${{ runner.os }}-terraform-${{ hashFiles('**/.terraform.lock.hcl') }}
-
-      - name: Terraform Init
-        run: terraform init
-```
-
-### 6. Security Scanning in CI
-
-```yaml
-security-scan:
-  runs-on: ubuntu-latest
-  steps:
-    - uses: actions/checkout@v4
-
-    - name: Run Trivy
-      uses: aquasecurity/trivy-action@0.29.0
-      with:
-        scan-type: 'config'
-        scan-ref: '.'
-
-    - name: Run Checkov
-      uses: bridgecrewio/checkov-action@v12.2.0
-      with:
-        directory: .
-        framework: terraform
-```
-
-### OIDC Trust Policy Correctness
+Use OIDC, not long-lived cloud keys.
 
 | Platform | Expected `aud` | Where to pin `sub` |
 |----------|----------------|---------------------|
@@ -439,13 +134,9 @@ security-scan:
 | GitHub Actions → GCP | value passed via `audience` parameter | repo + ref or environment |
 | GitLab CI → AWS | matches `$CI_SERVER_URL` | project path + ref |
 
-**Rules:**
-- ✅ pin `aud` to the exact value from the table
-- ✅ pin `sub` to a specific repo + branch or environment — no wildcards across org/repo
-- ❌ `sub` wildcards like `repo:*:*` or `repo:<org>/*:ref:*` let any repo assume the role
-- ❌ mismatched `aud` → token rejected with opaque error; fix `aud` per table, do not relax `sub`
-
-✅ DO — AWS IAM trust-policy `Condition` block (the only non-boilerplate fragment):
+- Pin `aud` to the exact value and `sub` to one repo plus branch or environment.
+- `sub` wildcards such as `repo:*:*` or `repo:<org>/*:ref:*` let any repo assume the role.
+- A wrong `aud` gives an opaque token rejection. Fix `aud`; do not relax `sub`.
 
 ```json
 "Condition": {
@@ -458,18 +149,14 @@ security-scan:
 }
 ```
 
-### Drift Detection — Alert, Do Not Auto-Apply
+## Drift Detection — Alert, Do Not Auto-Apply
 
-Scheduled drift detection alerts; it never auto-applies.
-
-✅ DO — scheduled plan with alert on drift (exit code 2):
+A scheduled `terraform apply -auto-approve` silently reverts out-of-band changes. Schedule a plan and alert instead. `plan -detailed-exitcode` returns `0` = no changes, `1` = plan failed, `2` = drift.
 
 ```yaml
-# .github/workflows/drift-detection.yml
 on:
   schedule:
     - cron: '0 */6 * * *'
-
 jobs:
   detect:
     runs-on: ubuntu-latest
@@ -477,39 +164,21 @@ jobs:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
       - run: terraform init
-      - name: Plan (detect drift)
-        id: plan
+      - id: plan
         run: terraform plan -detailed-exitcode -out=plan.bin
         continue-on-error: true
-      - name: Alert on drift
-        if: steps.plan.outcome == 'failure' && steps.plan.outputs.exitcode == '2'
-        run: |
-          echo "Drift detected. Requires human review before apply."
-          # send to Slack / PagerDuty / issue tracker
+      - if: steps.plan.outcome == 'failure' && steps.plan.outputs.exitcode == '2'
+        run: echo "Drift detected. Requires human review before apply."   # Slack, PagerDuty, issue
 ```
 
-`plan -detailed-exitcode` exit codes: `0` = no drift, `1` = plan failed, `2` = drift detected.
+Also alert on exit code `1`, or a broken plan looks like "no drift". For handling drift, see [state-management.md](state-management.md#drift).
 
-❌ DON'T — scheduled auto-apply that silently reconciles drift:
+## Atlantis
 
-```yaml
-jobs:
-  reconcile:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: terraform apply -auto-approve
-```
-
----
-
-## Atlantis Integration
-
-[Atlantis](https://www.runatlantis.io/) provides Terraform automation via pull request comments.
-
-### atlantis.yaml
+[Atlantis](https://www.runatlantis.io/) plans and applies from pull request comments and locks the project between them.
 
 ```yaml
+# atlantis.yaml
 version: 3
 projects:
   - name: production
@@ -517,7 +186,6 @@ projects:
     workspace: default
     terraform_version: 1.12.0
     workflow: custom
-
 workflows:
   custom:
     plan:
@@ -530,69 +198,27 @@ workflows:
         - apply
 ```
 
-### Benefits
+## Test cost and cleanup
 
-- Plan results as PR comments
-- Apply via PR comments
-- Locking prevents concurrent changes
-- Integrates with VCS (GitHub, GitLab, Bitbucket)
-
----
+- PRs: mocked `terraform test`. Real-cloud integration tests: main branch or schedule only (`if: github.ref == 'refs/heads/main'`).
+- Run integration tests in a separate account, with small instance types. Share VPCs and security groups between tests, never instances or databases.
+- Tag every test resource with `Environment=test`, `CreatedAt` (RFC 3339, UTC), and the CI run ID, and schedule a cleanup job for what `destroy` missed.
+- The AWS `resourcegroupstaggingapi` filters on tag equality only. Fetch by `Environment=test`, then compare `CreatedAt` with the cutoff client-side (`jq 'fromdateiso8601'`) before deleting anything.
 
 ## Troubleshooting
 
-### Issue: Tests fail in CI but pass locally
+**Tests pass locally but fail in CI.** Compare `terraform version`, commit `.terraform.lock.hcl`, and pin versions ([version management](code-patterns.md#version-management)). Then compare environment variables and cloud permissions.
 
-**Cause:** Different Terraform/provider versions
-
-**Solution:**
-
-```hcl
-# versions.tf - Pin versions
-terraform {
-  required_version = ">= 1.6.0"
-
-  required_providers {
-    aws = {
-      source  = "hashicorp/aws"
-      version = "~> 5.0"
-    }
-  }
-}
-```
-
-### Issue: Parallel tests conflict
-
-**Cause:** Resource naming collisions
-
-**Solution:**
-
-```go
-// Use unique identifiers
-uniqueId := random.UniqueId()
-bucketName := fmt.Sprintf("test-bucket-%s-%s",
-    os.Getenv("GITHUB_RUN_ID"),
-    uniqueId)
-```
-
----
+**Parallel tests conflict** (`ResourceAlreadyExistsException`). Make names unique: `fmt.Sprintf("test-bucket-%s-%s", os.Getenv("GITHUB_RUN_ID"), random.UniqueId())`.
 
 ## LLM Mistake Checklist — CI/CD
 
-Common model mistakes to correct before returning pipeline recommendations:
-
-- generates a pipeline with no lockfile strategy (`.terraform.lock.hcl` uncommitted or unreviewed)
-- re-runs `terraform plan` inside the apply job instead of consuming the reviewed plan artifact from the plan stage
-- omits environment protection / approval gates on production apply
-- uses unpinned provider versions, causing drift between local and CI runs
-- skips the policy/security stage despite the pipeline claiming compliance
-- grants CI long-lived static cloud credentials instead of OIDC / workload-identity federation
-- writes OIDC trust policies with wildcard `sub` claims (`repo:*:*`, `repo:<org>/*:ref:*`) — any repo or branch can assume the role
-- mismatches the `aud` claim between CI platform and cloud provider, then relaxes `sub` to "fix" the resulting error
-- implements scheduled "drift detection" as `terraform apply -auto-approve` on cron — silently reverts out-of-band changes; use `plan -detailed-exitcode` + alert
-- fails to restrict artifact access when `terraform show -json` results may contain sensitive plan output
-- merges provider/runtime upgrades with functional changes in the same PR
-
----
-
-**Back to:** [Main Skill File](../SKILL.md)
+- no lockfile strategy (`.terraform.lock.hcl` uncommitted or unreviewed)
+- re-runs `terraform plan` in the apply job instead of consuming the reviewed artifact
+- omits environment protection or approval on production apply
+- leaves provider or runtime versions unpinned
+- skips the policy/security stage while claiming compliance
+- uses static cloud credentials instead of OIDC, or wildcard `sub` claims
+- implements drift detection as a scheduled apply
+- leaves plan artifacts and `terraform show -json` output, which may hold secrets, widely readable
+- merges provider/runtime upgrades with functional changes in one PR

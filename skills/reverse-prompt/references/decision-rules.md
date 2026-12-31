@@ -1,57 +1,32 @@
-# Reverse prompt decision rules
+# Decision rules
 
-Use these rules to decide whether to return an improved prompt, proceed with the work, or stop on a blocker.
+## Mode
 
-## Mode selection
+| Request | Mode |
+| --- | --- |
+| Asks to improve, sharpen, or reverse-prompt a request, or for the "best prompt", without asking for the work | `rewrite-and-return` |
+| Asks for the rewrite and the work: "then do it", "then execute", "before you start", "improve this and act on it" | `rewrite-and-proceed` |
+| Intent is still unclear after rewriting | `rewrite-and-return` |
+| The rewrite needs a different phase from the one the user implied | `rewrite-and-return`, recommending that phase |
+| Asks for the work only, or is already specific | Skip this skill and do the work |
+| Wants prompt rewriting always on, injected automatically, or enforced as policy | Not a per-request rewrite; use repository instructions or an extension |
 
-### Use `rewrite-and-return` when
+## Blockers
 
-- The user explicitly asks to improve, rewrite, sharpen, or reverse-prompt a request.
-- The user asks for the "best prompt," "better prompt," or "what prompt should I use" without also asking you to do the underlying work.
-- Prompt-help intent is clear but execution intent is absent.
+Stop at the rewritten brief and name the blocker when:
 
-### Use `rewrite-and-proceed` when
+- the target cannot be inferred safely, as in "update the broken workflow" with several candidates
+- goals or constraints conflict in a way that changes the work
+- choosing the next phase would be a guess
+- the change needs a completion check and the repository offers no safe default
 
-- The user asks for prompt improvement and also asks you to act on it.
-- The prompt contains explicit action wording such as:
-  - `then do it`
-  - `then execute`
-  - `before you start`
-  - `improve this prompt and act on it`
-  - `rewrite this and then implement it`
-- The improved brief is clearly meant to drive the next phase immediately.
+## Next phase
 
-## Precedence and ambiguous fallback
+- **research:** codebase state, dependency behaviour, or context is unknown.
+- **plan:** the outcome is clear, but the work is multi-step, cross-file, or risky.
+- **implement:** the target, constraints, and validation path are concrete.
 
-- If prompt-help wording and explicit action wording both appear, prefer `rewrite-and-proceed`.
-- If prompt-help wording is explicit and action wording is missing, prefer `rewrite-and-return`.
-- If the user's underlying need is a formal execution contract rather than a loose prompt critique, use the contract-shaped brief variant of this skill instead of falling back to generic prompt cleanup.
-- If intent is still ambiguous after rewriting, prefer `rewrite-and-return` rather than silently starting work.
+## Output
 
-## Blocking ambiguity
-
-Treat the request as blocked when one or more of these apply:
-
-- A required target surface is unknown and cannot be safely inferred from repository context.
-- The request contains conflicting goals or constraints that would materially change the work.
-- The next phase is unclear enough that choosing `research`, `plan`, or `implement` would be guesswork instead of a reasonable default.
-- Validation expectations are missing for a change that clearly needs a completion check and no safe repository default can be inferred.
-
-## Phase routing
-
-- Route to **research** when codebase state, dependency behavior, or surrounding system context is still unknown enough that discovery should happen first.
-- Route to **plan** when the desired outcome is clear but the work is multi-step, cross-file, or risky enough to benefit from an explicit execution plan before editing.
-- Route to **implement** when the target surface, constraints, and likely validation path are concrete enough to begin direct work safely.
-- If the request is blocked, return the rewritten brief plus the blocker instead of forcing a phase transition.
-
-## Output expectations
-
-- `rewrite-and-return`: improved brief + assumptions or blockers + recommended next phase
-- `rewrite-and-proceed`: improved brief used internally + concise assumptions or blockers note + immediate transition into the next phase
-
-## Non-goals
-
-- Do not turn this into an always-on prompt policy.
-- Do not silently inject hidden prompt rewrites through an extension.
-- Do not expand the skill into a plan/contract orchestrator.
-- Do not add repository-specific one-off playbook steps that would make the skill less reusable.
+- `rewrite-and-return`: the brief, assumptions or blockers, and the recommended phase.
+- `rewrite-and-proceed`: a short note of assumptions, then straight into the phase.

@@ -45,12 +45,12 @@ Rerun the original repro and full relevant suite after the last edit. Report the
 
 ## Examples
 
-See `references/examples.md` for the three detailed investigation patterns (stack trace, intermittent, post-commit regression) with root cause statements and minimal fixes.
+- “This test expects 42 but gets 0. Find the root cause.” → compare its setup with a passing test.
+- “It fails once in ten runs.” → measure the rate, then vary order, timing, and inputs.
+- “This broke after the last commit.” → inspect or bisect recent changes before editing.
 
 ## Reference files
 
-- `references/examples.md` — concrete investigation walkthroughs with symptoms, steps, root causes, and fixes.
-- `references/phases-and-rationalisations.md` — full phases, red flags, and common rationalisations table.
-- `references/root-cause-tracing.md` — error anatomy, tracing techniques.
-- `references/defense-in-depth.md` — logging, observability, layered elimination strategies.
-- [`test-driven-development`](../test-driven-development/SKILL.md) — write the failing test in Phase 4.
+- `references/root-cause-tracing.md` — read for intermittent failures, bisecting, boundary logging, or proving a cause.
+- `references/red-flags.md` — read when tempted to skip steps, or after repeated failures.
+- [`test-driven-development`](../test-driven-development/SKILL.md) — write the regression test in step 4.

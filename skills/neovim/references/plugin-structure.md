@@ -1,10 +1,6 @@
 # Neovim plugin structure, tests, CI, and docs
 
-Lookup detail for `neovim`. Keep the main skill focused on activation and workflow; use this file when scaffolding or hardening layout, plenary tests, CI, vimdoc, or releases.
-
 ## Plugin structure
-
-Canonical Neovim plugin layout:
 
 ```
 <plugin>.nvim/
@@ -31,77 +27,40 @@ Canonical Neovim plugin layout:
 └── README.md
 ```
 
-### Entry point (`lua/<plugin>/init.lua`)
+## Setup and registration
 
 ```lua
+-- lua/<plugin>/init.lua
 local M = {}
 
 M.config = {
-    option = true,
+    enabled = true,
+    keymaps = { run = "<leader>mc" },
+    highlights = { header = "Comment" },
 }
 
 function M.setup(opts)
     M.config = vim.tbl_deep_extend("force", M.config, opts or {})
-    -- Initialization logic here
-end
+    if not M.config.enabled then
+        return
+    end
 
-return M
-```
-
-### Autoload and registration
-
-In Neovim 0.11+ with `vim.pack`, `plugin/` files are not autoloaded. Instead, register user commands and keymaps inside the setup function or use a loader pattern. For `lazy.nvim` users, the plugin spec handles lazy-loading:
-
-```lua
--- lua/<plugin>/init.lua
-function M.setup(opts)
-    M.config = vim.tbl_deep_extend("force", M.config, opts or {})
+    vim.api.nvim_set_hl(0, "MyPluginHeader", { link = M.config.highlights.header })
 
     vim.api.nvim_create_user_command("MyCommand", function()
         require("<plugin>.feature").run()
     end, {})
 
-    vim.keymap.set("n", "<leader>mc", function()
+    vim.keymap.set("n", M.config.keymaps.run, function()
         require("<plugin>.feature").run()
     end, { desc = "My command" })
 end
+
+return M
 ```
 
-Prefer `vim.api.nvim_create_user_command` and `vim.keymap.set` over `vim.cmd` strings. Keep each feature in its own module file.
-
-## Configuration defaults
-
-Use `vim.tbl_deep_extend("force", ...)` for merging user config with defaults:
-
-```lua
-M.config = {
-    enabled = true,
-    keymaps = {
-        toggle = "<leader>tt",
-    },
-    highlights = {
-        header = "Comment",
-    },
-}
-
-function M.setup(opts)
-    M.config = vim.tbl_deep_extend("force", M.config, opts or {})
-
-    if not M.config.enabled then
-        return
-    end
-
-    vim.api.nvim_set_hl(0, "MyPluginHeader", M.config.highlights.header)
-    -- Continue initialization
-end
-```
-
-Key rules:
-
-- Provide sensible defaults for every configurable option.
-- Check `nil` vs `false` explicitly — `vim.tbl_deep_extend("force")` overwrites with `false` but not `nil`.
-- Allow `setup()` to be called multiple times (idempotent initialization).
-- Store config on the module table (`M.config`) so other modules can access it.
+- `vim.tbl_deep_extend("force", ...)` keeps an explicit `false` and ignores absent keys.
+- Repeated `setup()` calls must not duplicate registrations. Create autocommands in a group from `nvim_create_augroup(name, { clear = true })`.
 
 ## Testing with plenary.nvim
 
@@ -118,11 +77,6 @@ describe("feature", function()
         local result = feature.do_something()
         assert.are.same("expected", result)
     end)
-
-    it("handles nil input gracefully", function()
-        local ok, err = pcall(feature.do_something, nil)
-        assert.is_false(ok)
-    end)
 end)
 ```
 
@@ -133,7 +87,7 @@ test:
 	nvim --headless --noplugin -u tests/minimal_init.lua -c "PlenaryBustedDirectory tests/ { minimal_init = 'tests/minimal_init.lua' }"
 ```
 
-Two details make this work on a fresh runner, and both are easy to miss:
+Two easily missed details:
 
 - `PlenaryBustedDirectory` quits and exits non-zero when a spec fails. A bare
   `test_directory()` call returns a boolean to Lua and leaves the editor
@@ -151,12 +105,8 @@ vim.cmd([[set runtimepath+=../plenary.nvim]])
 vim.cmd([[runtime! plugin/plenary.vim]])
 ```
 
-Key rules:
-
-- Use `before_each` to reset plugin state between tests.
-- Test behavior, not internal implementation details.
-- One `describe` block per module, one `it` per behavior.
-- Use `pcall` to test error paths without crashing the test runner.
+- Reset plugin state in `before_each` so specs do not depend on order.
+- Test error paths with `pcall`.
 
 ## CI with GitHub Actions
 
@@ -217,16 +167,7 @@ jobs:
           publish_dir: ./doc
 ```
 
-Key rules:
-
-- Run lint on every push; run tests on PRs and main.
-- Test against both `stable` and `nightly` Neovim.
-- Publish rendered docs to GitHub Pages on main push.
-- Check out `plenary.nvim` as a sibling directory (`../plenary.nvim`) for test dependencies — not inside the plugin repo.
-
 ## Documentation
-
-Vimdoc files live in `doc/<plugin>.txt`:
 
 ```
 *<plugin>.txt*   My Neovim Plugin
@@ -273,8 +214,6 @@ Or use `panvimdoc` or `lemmy-help` for markdown-to-vimdoc conversion.
 
 ## Release automation
 
-Use GitHub Releases with semantic version tags. The `nvim-plugin-template` pattern:
-
 ```yaml
 # .github/workflows/release.yml
 name: Release
@@ -292,4 +231,4 @@ jobs:
           generate_release_notes: true
 ```
 
-For `lazy.nvim` compatibility, the plugin only needs a GitHub repo with the `lua/` and `doc/` directories at the root — no special packaging required.
+lazy.nvim needs only `lua/` and `doc/` at the repository root; no packaging step.

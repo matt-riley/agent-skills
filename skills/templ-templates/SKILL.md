@@ -46,8 +46,3 @@ Never hand-edit `*_templ.go`. Regeneration overwrites it. If output stays stale,
 ## Validation
 
 Inspect the generated Go diff for unintended changes. Run `go build ./...` or the repo's narrow build target before the test suite. Report build and test results for the affected handlers or pages.
-
-## Reference files
-
-- Read `references/examples.md` when you need concrete user utterances, expected behaviour, or a model answer shape to mirror.
-- Read `references/edge-cases.md` when the request is a near miss, partially matches this skill, or the first attempt fails.
