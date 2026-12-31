@@ -39,7 +39,7 @@ Before editing, list every proposed file and drop anything excluded or not stric
 2. **Setup:** Provide defaults for every option on `M.config`, merge user opts with `vim.tbl_deep_extend("force", ...)`, and make `setup()` idempotent.
 3. **Registration:** Use `vim.api.nvim_create_user_command` and `vim.keymap.set`, not `vim.cmd` strings. Consider `vim.api.nvim_create_autocmd` vs `vim.cmd("autocmd ...")`, `vim.treesitter`, and lazy.nvim loading hints only when relevant.
 4. **Tests:** Cover feature behavior, not internals, in plenary.nvim `tests/*_spec.lua`. Use `tests/minimal_init.lua`, never the user's full config.
-5. **CI:** In `.github/workflows/`, explicitly install every tool on a fresh runner: Neovim `stable` and `nightly` (e.g. `rhysd/action-setup-vim`), selene, and stylua (dedicated action or `cargo install stylua`). Use a second `actions/checkout` step with `repository: nvim-lua/plenary.nvim` and `path: ../plenary.nvim`. Set the bootstrap runtimepath to that exact sibling path.
+5. **CI:** In `.github/workflows/`, explicitly install every tool on a fresh runner: Neovim `stable` and `nightly` (e.g. `rhysd/action-setup-vim`), selene, and stylua (dedicated action or `cargo install stylua`). `actions/checkout` rejects any `path` outside the workspace, so check out the plugin with `path: repo` and `nvim-lua/plenary.nvim` with `path: plenary.nvim`, then run `make test` with `working-directory: repo`. The bootstrap then finds plenary at `../plenary.nvim`, as it does locally.
 6. **Docs and release:** Maintain `doc/<plugin>.txt` vimdoc; optionally generate HTML or convert Markdown via panvimdoc/lemmy-help. Tag `v*` releases via GitHub Actions. Keep `lua/` and `doc/` at repo root for lazy.nvim.
 
 ## Guardrails

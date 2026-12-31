@@ -21,7 +21,7 @@
       "assertions": [
         "Creates lint workflow with selene and stylua",
         "Creates test workflow with plenary on stable and nightly Neovim",
-        "Checks out plenary.nvim as a sibling directory",
+        "Fetches plenary.nvim into a sibling directory of the plugin, without an actions/checkout path outside the workspace",
         "Uses rhysd/action-setup-vim for Neovim installation"
       ],
       "files": [],
@@ -95,7 +95,7 @@
       "assertions": [
         "Run lint with selene and stylua",
         "Run plenary tests on both stable and nightly Neovim",
-        "Checks out plenary.nvim as a sibling directory",
+        "Fetches plenary.nvim into a sibling directory of the plugin, without an actions/checkout path outside the workspace",
         "Installs Neovim through a setup action or equivalent pinned install"
       ],
       "files": [],
