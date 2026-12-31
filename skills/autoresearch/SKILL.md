@@ -12,61 +12,21 @@ metadata:
 
 # Autoresearch
 
-Use this skill when the goal is to improve a specific, measurable outcome through repeated automated experiments — write a change, measure it, keep it or revert it, repeat. You define the metric; the agent runs the loop autonomously until interrupted or the budget is exhausted.
-
-This is distinct from test-driven development (writing tests for behavior) and systematic debugging (diagnosing a known failure). Use this skill when optimization through iteration is the work.
-
 ## Use this skill when
 
-- You want to iteratively improve a measurable outcome: execution time, bundle size, test pass rate, build time, latency, coverage, complexity, or a custom benchmark score.
-- You have a metric command that produces a numeric result and you want the agent to run experiments autonomously until interrupted or a budget is reached.
-- The right solution is not obvious upfront and you want to explore the space empirically.
-- You want to hill-climb: keep changes that help, discard changes that do not, and log everything.
+Optimize a numeric metric through autonomous, measured experiments in a Git repository.
 
 ## Do not use this skill when
 
-- The task is writing tests for a new feature or behavior (use `test-driven-development`).
-- The goal is diagnosing why something is broken (use `systematic-debugging`).
-- There is no measurable metric — the outcome is purely qualitative or subjective.
-- The codebase does not have a git repository or the user has not confirmed a dedicated experiment branch is acceptable.
-
-## Routing boundary
-
-| Situation | Use this skill? | Route instead |
-| --- | --- | --- |
-| Writing failing tests before implementing a feature | No | `test-driven-development` |
-| Diagnosing why a test or build is failing | No | `systematic-debugging` |
-| Iteratively optimizing a benchmark or metric | Yes | — |
-| Improving code quality with no numeric signal | No | `systematic-debugging` or `verification-before-completion` |
-| Running a single targeted experiment to validate a hypothesis | No | Implement directly; this skill is for multi-experiment autonomous loops |
+Skip qualitative goals, test authoring and bug diagnosis. Do not start without approval for a dedicated experiment branch.
 
 ## Inputs to gather
 
-**Required before editing**
-
-- **Goal**: what you are trying to improve (e.g., execution time, pass rate, bundle size).
-- **Metric command**: the exact shell command that produces the metric (e.g., `npm run benchmark`, `go test -bench=. ./...`, `hyperfine './build.sh'`).
-- **Metric extraction**: how to pull the numeric value from the output (regex, JSON field, specific line).
-- **Direction**: `lower_is_better` or `higher_is_better`.
-- **In-scope files/directories**: what the agent is allowed to edit.
-- **Out-of-scope files/directories**: what must not be touched.
-
-**Helpful if present**
-
-- **Max experiments**: a count or `unlimited` (default: unlimited, stop only on interrupt).
-- **Constraints**: time budget per run, dependency policy, test-passing requirement, API compatibility, memory limits.
-- **Simplicity policy**: default is "simpler is better — weigh complexity cost against improvement magnitude."
-
-**Only investigate if encountered**
-
-- Existing benchmark history or prior result logs.
-- CI-enforced test gates that must stay green throughout the loop.
+Goal, exact benchmark command, extraction rule, `lower_is_better` or `higher_is_better`, allowed and excluded paths, constraints and experiment limit (default unlimited until interrupted).
 
 ## First move
 
-1. Confirm all required inputs are known. If the metric command or extraction method is unclear, ask before creating the branch.
-2. Create a dedicated experiment branch: `git checkout -b autoresearch/<tag>` (use today's date as the tag, e.g., `autoresearch/2025-07-09`).
-3. Run the metric command on the unmodified code and record the baseline value before any experiments begin.
+Resolve missing measurement details. Confirm the setup below before creating the branch or running experiments.
 
 ## Workflow
 
@@ -120,12 +80,12 @@ When the loop ends:
 
 1. Print the full `results.tsv` as a formatted table.
 2. Summarize: total experiments, kept / discarded / crashed counts, baseline vs. final metric, improvement percentage, top 3 most impactful changes.
-3. Show the kept-commit log: `git log --oneline <start_commit>..HEAD`.
+3. Show `git log --oneline <start_commit>..HEAD` and identify kept commits using `results.tsv`; the log also includes reverted experiments.
 4. Recommend next steps: ideas that were too risky or complex for the automated loop.
 
 ## Outputs
 
-- `autoresearch/<tag>` branch containing only kept (improving) experiment commits.
+- `autoresearch/<tag>` branch whose final tree reflects only kept improvements.
 - `results.tsv` (untracked) — full experiment journal.
 - `run.log` (untracked) — output from the most recent metric run.
 - A written Phase 4 summary report in the chat.
@@ -142,13 +102,7 @@ When the loop ends:
 
 ## Validation
 
-Smoke tests:
-
-- should trigger: "I want you to keep running experiments on my Go benchmark until you find a 10% speedup"
-- should not trigger: "Write a failing test for the `parseUser` function before I implement it" (→ `test-driven-development`)
-- should not trigger: "My CI pipeline is failing and I don't know why" (→ `systematic-debugging`)
-
-Before each reporting step, apply `verification-before-completion`: confirm the `results.tsv` row count matches the experiment count and the final metric was measured from the last run.
+Check `results.tsv` against the experiment count, accounting for the header and baseline. Remeasure the final retained revision with the baseline command and report the value, constraints and measurement limits. Never report a discarded experiment as the final result.
 
 ## Examples
 

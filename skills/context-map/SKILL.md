@@ -12,87 +12,45 @@ metadata:
 
 # Context map
 
-Use this skill when the next step is figuring out what to read or touch before changing code.
-
 ## Use this skill when
 
-- A task may touch multiple files, packages, or layers and the likely blast radius is not obvious yet.
-- You need to identify candidate files, nearby tests, and reference patterns before editing.
-- A user or reviewer asks for a context map before implementation.
-- You want to scope a feature, refactor, or bugfix enough to hand off to planning or implementation cleanly.
+The user explicitly asks for a pre-edit map of affected files, tests and reference patterns, especially across packages or layers. A multi-file task alone isn't a trigger.
 
 ## Do not use this skill when
 
-- The exact files are already named and the scope is narrow enough to execute directly.
-- The user wants a phased implementation plan with tasks, dependencies, rollout notes, or handoff artifacts; route to [`implementation-review`](../implementation-review/SKILL.md) or [`workflow-contracts`](../workflow-contracts/SKILL.md).
-- The main problem is sharpening the user's ask rather than mapping the codebase; route to `reverse-prompt` first.
-
-## Routing boundary
-
-| Situation | Use this skill? | Route instead |
-| --- | --- | --- |
-| Multi-file task, but likely files/tests/patterns are still unclear | Yes | - |
-| User asks "what files do you need to see first?" while the brief is still under-specified | No | `reverse-prompt` |
-| The code surface is known and the user wants a full execution plan | No | [`implementation-review`](../implementation-review/SKILL.md) |
-| A narrow single-file edit is already well scoped | No | execute directly |
+- The brief is unclear: use `reverse-prompt` first. For a narrow, known edit, proceed directly.
+- The user wants a phased plan, dependencies, rollout or handoff: use [`implementation-review`](../implementation-review/SKILL.md) or [`workflow-contracts`](../workflow-contracts/SKILL.md).
 
 ## Inputs to gather
 
-**Required before mapping**
-
-- The task or question you are trying to scope.
-- Any file, symbol, directory, or package hints already present in the request.
-- Whether the next phase is likely to be `answer`, `plan`, or `implement`.
-
-**Helpful if present**
-
-- Entry-point files, commands, or failing tests that anchor the investigation.
-- Similar existing features, modules, or prior art the request should follow.
-
-**Only investigate if encountered**
-
-- Build, configuration, or generated files that expand the blast radius.
-- Cross-package ownership boundaries that may change who should implement the work.
+Task, file/symbol/package hints, any anchoring command or failing test, and intended next phase (`answer`, `plan` or `implement`).
 
 ## First move
 
-1. Find the most likely entry-point files or directories for the task.
-2. Trace direct dependencies, usages, or adjacent files from those entry points.
-3. Find nearby tests and at least one reference pattern before suggesting edits.
+Locate the likely entry point from the request or failing test.
 
 ## Workflow
 
-1. Use [`references/search-playbook.md`](references/search-playbook.md) to discover candidate files in a consistent order.
-2. Group the results into the context-map structure from [`references/output-shape.md`](references/output-shape.md).
-3. Distinguish confirmed files from likely follow-up files instead of flattening everything into one undifferentiated list.
-4. Name the nearby tests and reference patterns that should guide any later implementation.
-5. Stop once the next action is obvious: read a specific set of files, route to planning, or proceed with a tightly scoped implementation.
+1. Follow the [search playbook](references/search-playbook.md) through direct dependencies, callers and adjacent files.
+2. Locate nearby tests and at least one analogous implementation before suggesting edits.
+3. Note build, config, generated-file or cross-package ownership risks only where the trace encounters them.
 
 ## Outputs
 
-- A context map identifying candidate files grouped by role (entry points, dependencies, tests, reference patterns, risks).
-- Distinction between confirmed files and likely follow-up files.
-- Clear next action: read a specific set of files, route to planning, or proceed with a tightly scoped implementation.
+Use the [map format](references/output-shape.md): group entry points, dependencies, tests, patterns and risks by role. Separate confirmed files from likely follow-ups. End with the next files to read, planning handoff or scoped implementation step.
 
 ## Guardrails
 
-- Do not start implementing just because you found plausible files; finish the map first.
-- Do not invent files, dependencies, or tests that you have not actually found.
-- Keep the top-level skill concise; detailed formats and search heuristics belong in support files.
-- Prefer the smallest map that makes the next step obvious over exhaustive cataloguing of the whole repo.
-- Call out uncertainty explicitly when the map still depends on reading one or two key files.
+Finish the map before editing. Stop when the next step is clear; don't inventory the repo or invent dependencies. Name any unread files that could change the scope.
 
 ## Validation
 
-- Confirm the produced context map names real files, tests, and reference patterns.
-- Verify that any inter-skill routes in the map resolve to existing Markdown skill files.
-- Check that the next action is explicit and consistent with the gathered evidence.
+Verify paths, tests, reference patterns and inter-skill Markdown links exist. Check the proposed next step follows from the evidence.
 
 ## Examples
 
-- `Before you touch anything, map the files, tests, and reference patterns involved in adding a new Lore memory tool.`
-- `Create a context map for this refactor before we plan it: split the shared validation helper across @skills/ and @extensions/.`
-- `What files are likely involved in this multi-package TypeScript error, and which tests should I read first?`
+- `Map the files and tests for a new Lore memory tool before editing.`
+- `Which packages use the shared validator, and which tests should I read first?`
 
 ## Reference files
 

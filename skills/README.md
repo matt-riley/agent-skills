@@ -10,9 +10,11 @@ Start with the skill whose deliverable most directly matches the user's request,
 Start with these when the request matches them directly:
 
 - `testing-workflows` — default test/debug loop for Go changes and unexpected failures
-- `implementation-review` — default finished-code review workflow
+- `implementation-review` — review completed code or draft and harden a plan
 - `security-basics` — cross-cutting auth, request-handling, and data-exposure guardrails
 - `code-generation` — prerequisite overlay when generated output may be stale
+
+For every completion claim, run the matching check on the final revision. Report the command, scope, result and gaps. Separate local evidence from hosted CI.
 
 ## Archived skills
 
@@ -41,16 +43,9 @@ Load them only when the current harness exposes those tools; otherwise surface t
 ### Governance and process
 
 - `rpi-workflow` — full Research -> Plan -> Implement -> Validate discipline for non-trivial work
-- `implementation-review` — post-implementation review and approval, plus plan mode: plan drafting, hardening, and a reviewer-persona approval gate (Jason and Freddy) over up to three rounds
 - `reverse-prompt` — sharpen a rough ask into a repository-grounded execution brief or contract-shaped brief before work starts
-- `verification-before-completion` — mandatory pre-done checklist that blocks task completion until evidence passes
-- `resolve-open-loops` — close or hand off deferred items, open questions, and unresolved decisions
 - `workflow-contracts` — define and enforce explicit entry/exit contracts for multi-step workflows
 - `agent-instructions` — create or update AGENTS.md, copilot-instructions.md, and per-path instruction guides when agent guidance is stale or missing
-
-### Session history and recall
-
-- `session-store-history` — search past sessions through `session_store` to answer prior-work, prior-approach, and session-to-ref tracing questions
 
 ### Writing and GitHub presence
 
@@ -72,8 +67,7 @@ Load them only when the current harness exposes those tools; otherwise surface t
 
 ### CI and delivery workflows
 
-- `github-actions-failure-triage` — diagnose existing failing GitHub Actions runs with evidence-first minimal fixes
-- `github-actions-local-repro` — reproduce a GitHub Actions failure locally using act, Docker, or shell isolation
+- `github-actions-failure-triage` — diagnose failing runs from hosted logs or reproduce one job locally with `act` and Docker
 - `github-actions-security-audit` — audit workflows against ten critical CI attack vectors, including unverified remote fetches and install scripts in secret-bearing release jobs
 - `goreleaser-release-pipeline` — configure and operate a GoReleaser release pipeline with artifacts and changelogs
 - `ci-images` — local CI parity and image-publishing workflows
@@ -130,7 +124,7 @@ Load them only when the current harness exposes those tools; otherwise surface t
 - `autoresearch` — run an autonomous numeric-metric hill-climbing loop on an experiment branch, logging `results.tsv` and making keep/revert decisions
 - `code-tour` — create or follow a guided tour through an unfamiliar codebase
 - `context-map` — produce a domain-driven context map of bounded contexts and their integration relationships
-- `code-intelligence` — preferred routing layer for LSP, grep, and glob operations; always use LSP over text search when available
+- `code-intelligence` — use LSP for symbol navigation and text search for literal matches
 - `graphify` — turn a mixed document or code corpus into a persistent knowledge graph and graph-oriented exports; use direct analysis skills when no graph artifact is needed (experimental; explicit invocation preferred)
 
 ### AI agent development
@@ -160,120 +154,3 @@ Load them only when the current harness exposes those tools; otherwise surface t
 - Use `writing-and-editing` when the main work is writing quality; use `github-presence` when the task is broader GitHub-surface setup or audit.
 - Keep specialist skills when they preserve unique operational traps, recovery knowledge, or repo-contract checks.
 - Treat `code-generation` as a prerequisite overlay unless regeneration itself is the main task.
-
-## Quick chooser
-
-| If the user asks for... | Start with... | Why |
-| --- | --- | --- |
-| a full research -> plan -> implement -> validate pass | `rpi-workflow` | Full lifecycle discipline is the primary need |
-| a plan, plan hardening, or reviewer-gated planning | `implementation-review` (plan mode) | Planning is the deliverable; implementation is not yet in scope |
-| running a multi-reviewer approval loop on a completed plan | `implementation-review` (plan mode) | Explicit structured mode with reviewer verdict tokens is the main mechanism |
-| a rough prompt that should be sharpened into an executable repo-grounded brief | `reverse-prompt` | Prompt critique or rewrite is the primary need before work starts |
-| an explicit definition of done, success criteria, or a contract-shaped execution brief | `reverse-prompt` | Contract-shaped brief framing now lives with prompt sharpening |
-| what they worked on before, whether they handled a topic already, or which session linked to a file / PR / issue | `session-store-history` | Cross-session recall from `session_store` is the main task |
-| a structured technical document, prose audit, or metadata-string review | `writing-and-editing` | Writing work is the main deliverable |
-| review or approval of code that already exists | `implementation-review` | Post-implementation review is the primary task |
-| PR review feedback that must be fixed, pushed, and carried through CI/checks | `review-comment-resolution` | Applying reviewer feedback is the deliverable, not reviewing code from scratch |
-| TypeScript compiler errors or strictness regressions | `tsc-error-triage` | Fix the highest-fanout type failure before patching leaf call sites |
-| safer `tsconfig` tightening or cleanup | `tsconfig-hardening` | Configuration hardening is the primary risk |
-| runtime validation that should match TypeScript types | `schema-boundary-typing` | Boundary truthfulness is the main need |
-| compile-time type regression coverage | `type-test-authoring` | Protect inference and assignability contracts directly |
-| a normal Go testing/debug loop | `testing-workflows` | Default testing entry point |
-| HTTP request/response, auth, or endpoint contract testing | `testing-workflows` + `http-api` | Keep the default testing loop and layer the HTTP specialist |
-| handler changes that must stay aligned with an OpenAPI spec | `http-api` | Spec/code synchronization is the main risk |
-| a failing GitHub Actions run, job, or check | `github-actions-failure-triage` | Evidence-first CI diagnosis is the main task |
-| a GitHub Actions security audit or hardening review | `github-actions-security-audit` | Ten critical CI attack vectors, not failing-run diagnosis |
-| CI image or local CI parity checks | `ci-images` | Focuses on CI/publishing workflows rather than app tests |
-| a security or privacy guardrail review on auth, logging, or sensitive endpoints | `security-basics` | Cross-cutting safety review is the primary need |
-| a database migration workflow (schema change, index, constraint) | `database-migrations` | Migration create/apply/rollback is the main risk |
-| a Cloudflare D1 migration, D1 import, or local/preview/remote migration drift | `database-migrations` | Wrangler and D1 environment semantics are the main risk |
-| a slow Cloudflare D1 query or D1-backed repository path that must improve without schema or migration changes | `cloudflare-d1-query-tuning` | Runtime D1 tuning needs binding-aware repro steps and no-schema rewrite rules |
-| database repository adapter changes or DB error mapping | `repository-adapters` | Adapter-boundary changes need repo/domain-layer care |
-| generated code that feeds builds/tests (sqlc, templ, codegen) | `code-generation` | Regeneration prerequisite overlay |
-| server-side templ templates or handler wiring | `templ-templates` | Generated-template authoring is the specialty |
-| local multi-service stack setup via Docker Compose | `docker-compose-dev` | Local orchestration is the blocker |
-| `/health`, `/metrics`, or logging verification | `observability-metrics` | Observability behavior is the main concern |
-| env loading, `.env`, startup config drift, or repo-owned runtime config issues like missing Wrangler bindings | `configuration-env` | Operational configuration is the main problem |
-| GitHub profile, org profile, repo README polish, or community health files | `github-presence` | GitHub-surface quality is the main task |
-| Astro SEO work | `astro-seo` | Astro-specific SEO implementation and audit risks dominate |
-| interface polish on an existing UI | `make-interfaces-feel-better` | Detail-level visual and interaction quality is the main problem |
-| isolated parallel checkouts, agent lanes, or safer multi-branch task setup | `git-worktrees` | Worktree setup and isolation are the main problem |
-| Worktrunk (`wt`) config, hooks, LLM commit messages, merge pipeline, or parallel agent lanes | `git-worktrees` | The `wt` surface is the worktree lifecycle tool this skill prefers when installed |
-| TDD, strict red-green-refactor cycle | `test-driven-development` | TDD discipline is the main ask |
-| a bug that resists quick diagnosis | `systematic-debugging` | Root-cause methodology beats random patch attempts |
-| post-deploy API smoke checks | `api-smoke-validation` | Smoke validation is the primary delivery gate |
-| mapping or documenting an unfamiliar codebase | `acquire-codebase-knowledge` | Produces 7 structured knowledge docs in docs/codebase/ |
-| a PRD from a feature idea or conversation | `to-issues` | PRD generation is the deliverable |
-| converting a plan or PRD into GitHub issues | `to-issues` | Issue creation is the deliverable |
-| Go build, vet, or test issues | `testing-workflows` | Go module and toolchain handling is the speciality |
-| building or releasing a Go CLI tool | `go-cli-development` | Go CLI structure, subcommands, flags, goreleaser, and Homebrew |
-| containerizing a Go service for production | `go-docker-builds` | Multi-stage Docker builds, scratch images, health checks, and CI |
-| Go error wrapping, sentinel errors, or errors.As/Is patterns | `go-error-patterns` | Idiomatic Go error handling is the focus |
-| a GoReleaser release pipeline | `goreleaser-release-pipeline` | Release artifacts and changelogs are the main output |
-| reproducing a GitHub Actions failure locally | `github-actions-local-repro` | Local repro beats remote re-run for diagnosis |
-| SAM or CloudFormation template work | `sam-cloudformation` | SAM/CFN syntax, deploy, and stack management are the focus |
-| IAM OIDC trust failures or `sts:AssumeRole` AccessDenied on an AWS deploy | `sam-cloudformation` | Trust-policy diagnosis is the gate on the same SAM/CloudFormation deploy pipeline |
-| Terraform write, plan, or apply work | `terraform-skill` | Terraform config, state, and provider patterns are the focus |
-| secret scanning alerts or leak remediation | `secret-scan-triage` | Secret identification and rotation are the main risk |
-| finishing, polishing, or PR-readying a feature branch | `finishing-a-development-branch` | Branch completion checklist is the deliverable |
-| creating or merging a PR with the GitHub CLI | `github-cli-pr-workflow` | `gh` PR workflow is the primary tool |
-| GPG, SSH, or 1Password commit signing failures | `git-signing-troubleshoot` | Signing configuration diagnosis is the speciality |
-| TypeScript `any` elimination or type tightening | `typescript-any-eliminator` | Systematic any removal is the deliverable |
-| finding unused dependencies, exports, files, or unresolved imports in a JS/TS repo | `knip` | Knip-based codebase health analysis is the main need |
-| auditing JS/TS dead code, duplication, circular dependencies, or architecture boundaries with Fallow | `fallow` | Fallow tool is requested or the scope is broader than unused-import detection |
-| creating a new skill or upgrading an existing one with correct frontmatter and evals | `skill-creator` | Skill creation/upgrade workflow with validation is the deliverable |
-| adversarial questioning to stress-test a design | `grill-me` | Adversarial review is the main format |
-| AI agent policy, tool allowlists, or audit trails | `agent-governance` | Runtime governance patterns are the speciality |
-| AI agent plugin integrity or promotion gates | `agent-supply-chain` | Supply chain verification is the main risk |
-| designing or running evaluation loops for AI agent outputs | `agentic-eval` | Reflection, evaluator-optimizer, and LLM-as-judge patterns are the focus |
-| recovering a stalled, blocked, or dormant task from partial context | `resolve-open-loops` | Open-loop and stalled-task recovery is the main need |
-| closing deferred items, open questions, or unresolved decisions | `resolve-open-loops` | Open-loop closure and handoff is the deliverable |
-| defining or enforcing explicit entry/exit contracts for multi-step workflows | `workflow-contracts` | Contract-shaped workflow boundaries are the main risk |
-| a mandatory pre-completion verification checklist | `verification-before-completion` | Evidence-gated sign-off is the main mechanism |
-| creating or updating AGENTS.md, copilot-instructions.md, or per-path instruction guides | `agent-instructions` | Instruction-file setup and maintenance is the deliverable |
-| co-authoring technical documentation with iterative Q&A | `writing-and-editing` (co-author mode) | Document structure and prose co-authorship is the main need |
-| a pre-edit context map or survey of likely files and patterns | `context-map` | Contextual file-and-pattern mapping is the main deliverable |
-| creating a guided code tour or narrative walkthrough | `code-tour` | Step-by-step `.tour` file creation is the deliverable |
-| autonomous numeric-metric optimization with an experiment branch, `results.tsv`, and keep/revert decisions | `autoresearch` | Iterative hill-climbing is the main mechanism |
-| structural code search, codemod rewrites, or ast-grep patterns | `ast-grep` | Syntax-aware search and rewrite is the speciality |
-| modern web platform patterns, HTML, CSS, forms, or web API guidance | `modern-web-guidance` | Current web platform guidance prevents legacy patterns |
-| Neovim config, plugins, LSP wiring, or startup behavior | `neovim` | Neovim Lua configuration is the speciality |
-| developing a Neovim Lua plugin | `neovim` | Plugin structure, plenary tests, CI, and documentation |
-| AWS Lambda Go packaging, bootstrap, or deployment | `aws-lambda-go-deployment` | Lambda runtime and IAM config for Go is the focus |
-| code navigation, symbol lookup, or LSP vs grep routing decisions | `code-intelligence` | Routing layer for LSP over text search is the main value |
-
-## Boundary reminders
-
-Keep these boundaries crisp instead of broadening nearby skills:
-
-- `git-worktrees` should own worktree setup and isolation for parallel or multi-branch work, including the Worktrunk (`wt`) config, hooks, and merge-pipeline surface; do not bury worktree mechanics inside `rpi-workflow`, `implementation-review`, or implementation skills.
-- `review-comment-resolution` should own "apply review feedback and update the code/tests" work; keep it separate from `implementation-review`, which evaluates existing code rather than carrying feedback through to completion.
-- `reverse-prompt` should own prompt and execution-brief sharpening; keep it separate from `implementation-review` plan mode, which owns plan artifacts and approval gates.
-- `writing-and-editing` should own reader-facing writing work; keep it separate from `github-presence`, which owns broader profile and repository-surface audits.
-- `session-store-history` should own cross-session recall and session-to-ref/file tracing; keep it separate from current-workspace repo exploration, which should stay with repo-local search tools.
-- `cloudflare-d1-query-tuning` should own runtime D1 query-shape and access-path tuning without schema changes; keep it separate from `database-migrations` and from generic `repository-adapters` work when Cloudflare D1 runtime behavior is the main risk.
-- `acquire-codebase-knowledge` should own deep seven-document codebase mapping; do not conflate it with narrow file reads, quick architecture sketches, or ad-hoc questions about single modules.
-- `fallow` and `knip` are both JS/TS code-health tools but target different tools and scopes: prefer `knip` when the Knip tool is explicitly requested or the need is unused dependencies, exports, or unresolved imports; prefer `fallow` when the Fallow tool is requested or the analysis covers duplication, circular dependencies, complexity hotspots, architecture boundaries, or CI audit gates.
-- `implementation-review` plan mode owns plan drafting and its explicit structured mode when the user requests reviewer-gated multi-round approval; require unanimous same-round verdicts and stop after three rounds.
-- `grill-me` owns pure plan/design interrogation by default and its explicit documentation mode only when the user names `CONTEXT.md`, ADRs, or a domain glossary; do not create domain docs silently.
-- `verification-before-completion` should block final task sign-off; keep it separate from `implementation-review`, which evaluates code quality rather than completion criteria.
-- `agent-governance` owns runtime policy and trust enforcement; keep it separate from `security-basics`, which owns static auth and data-exposure guardrails.
-- `code-intelligence` is a routing overlay that ensures LSP is used when available; it should not be selected as the primary skill for work that has a more specific match.
-- `testing-workflows` owns Go build failures, toolchain mismatches, and CI-parity issues; `go-cli-development` owns CLI project structure, subcommand patterns, goreleaser, and Homebrew distribution — building vs authoring are different concerns.
-- `github-actions-security-audit` owns security audits of GitHub Actions workflows; keep it separate from `github-actions-failure-triage`, which diagnoses a failing run, job, or check.
-- `go-docker-builds` owns production Dockerfiles for Go services; `docker-compose-dev` owns local multi-service development stacks — production images vs local dev environments are different workflows.
-
-## Layering notes
-
-- `implementation-review` plan mode beats `rpi-workflow` when the user only wants a plan or plan approval.
-- `reverse-prompt` can produce a contract-shaped execution brief, but it should not replace `implementation-review` when the user wants a phased implementation plan.
-- `http-api` is an overlay on `testing-workflows`, not a replacement for it.
-- `cloudflare-d1-query-tuning` is the sharper match than `repository-adapters` when the main risk is Cloudflare D1 runtime query performance without schema or migration changes.
-- `code-generation` often pairs with schema, template, and API work, but usually should not be the only selected skill unless regeneration itself is the task.
-- `configuration-env` and `docker-compose-dev` are situational operational helpers, not default entry points.
-- `implementation-review` plan mode's structured gate runs after a plan artifact exists and only when the user requests reviewer-gated multi-round approval.
-- `verification-before-completion` pairs with any implementation skill; load it last, before signing off.
-- `test-driven-development` and `systematic-debugging` layer onto `testing-workflows`; prefer the specialist when TDD discipline or structured root-cause methodology is the explicit need.
-- `agent-governance` and `agent-supply-chain` are complementary: governance controls runtime behavior; supply chain controls artifact integrity. Both often apply to the same agent project.
-- `go-cli-development` pairs with `goreleaser-release-pipeline` when the release pipeline itself needs debugging; prefer `go-cli-development` for CLI authoring and `goreleaser-release-pipeline` for release-pipeline-specific failures.
-- `go-docker-builds` pairs with `testing-workflows` when a Docker build fails; check toolchain state with `testing-workflows` before debugging the Dockerfile.

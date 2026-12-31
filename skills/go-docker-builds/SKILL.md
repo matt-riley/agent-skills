@@ -12,67 +12,27 @@ metadata:
 
 # Go Docker builds
 
-Use this skill when containerizing a Go service for production. It covers the canonical multi-stage build pattern, static compilation, minimal base images, health checks, secrets handling, and CI integration for image builds.
-
 ## Use this skill when
 
-- Writing a new Dockerfile for a Go service or API.
-- Debugging a Go Docker build that fails during compilation, linking, or the final image stage.
-- Switching a Go Docker image from a full base image to scratch or distroless.
-- Adding health checks, signals, or graceful shutdown handling to a Go container.
-- Pushing Go images to a registry from CI (GitHub Actions).
-- Handling CGO dependencies in a Go Docker build.
-- Setting up multi-platform builds for Go services.
+Build or debug production Go images: Dockerfile stages, compilation or linking, CGO, minimal runtimes, health checks, signals, graceful shutdown, multi-platform builds or CI registry pushes.
 
 ## Do not use this skill when
 
-- The task is running a local multi-service stack for development — use [`docker-compose-dev`](../docker-compose-dev/SKILL.md).
-- The Dockerfile is for a non-Go service (Node, Python, Ruby, etc.).
-- The Go service fails to build outside Docker — use [`testing-workflows`](../testing-workflows/SKILL.md).
-- The main task is configuring CI workflows that happen to include a Docker step — use [`github-actions-failure-triage`](../github-actions-failure-triage/SKILL.md).
-
-## Routing boundary
-
-| Situation | Use this skill? | Route instead |
-| --- | --- | --- |
-| New Dockerfile for a Go API, starting from scratch | Yes | — |
-| Go Docker build fails on `go build` inside the builder stage | Yes | — |
-| Switching from `golang:alpine` base to `scratch` for a Go binary | Yes | — |
-| Local dev with `docker compose up` for PostgreSQL + app | No | [`docker-compose-dev`](../docker-compose-dev/SKILL.md) |
-| `go build` fails locally, outside Docker | No | [`testing-workflows`](../testing-workflows/SKILL.md) |
+- The Dockerfile isn't for Go. For local `docker compose up` stacks use [`docker-compose-dev`](../docker-compose-dev/SKILL.md).
+- `go build` fails outside Docker: [`testing-workflows`](../testing-workflows/SKILL.md).
+- The issue is the Actions workflow, not image construction: [`github-actions-failure-triage`](../github-actions-failure-triage/SKILL.md).
 
 ## Inputs to gather
 
-**Required before editing**
-
-- The Go module path and binary name (from `go.mod` and `main.go`).
-- Whether the service uses CGO (check for `import "C"`, `CGO_ENABLED`, or C library dependencies).
-- The target registry and image name (e.g. `ghcr.io/owner/repo`).
-- Whether the build is single-platform or multi-platform.
-
-**Helpful if present**
-
-- The existing `Dockerfile` and any `.dockerignore`.
-- The Go version pinned in `go.mod` (`go 1.26` → use `golang:1.26-alpine`).
-- The CI workflow that builds and pushes the image.
-
-**Only investigate if encountered**
-
-- Whether the service needs CA certificates in the final image (scratch images lack them).
-- Whether the binary needs to run as non-root.
-- Whether timezone data is required in the final image.
+Module, Go version and binary entry point (`go.mod`, `main.go`), Dockerfile, `.dockerignore`, CI workflow, registry/image and target platforms.
 
 ## First move
 
-1. Check `go.mod` for the Go version, `CGO_ENABLED` usage, and the binary name.
-2. Identify whether the existing Dockerfile follows the canonical multi-stage pattern or needs restructuring.
-3. Determine the minimal base image needed: `scratch` for pure Go, `alpine` for CGO or CA certs, `distroless` for extra hardening.
+Check `import "C"`, `CGO_ENABLED` and native dependencies before choosing the final stage: `scratch` for static Go, Alpine for dynamic musl or packaged runtime data, distroless for hardening. Check CA and timezone needs.
 
 ## Workflow
 
-### 1. Canonical multi-stage build
-
-The standard Go Dockerfile for a pure-Go service with no CGO:
+### 1. Static build
 
 ```dockerfile
 FROM golang:1.26-alpine AS builder
@@ -93,17 +53,11 @@ EXPOSE 8080
 ENTRYPOINT ["/server"]
 ```
 
-Key rules:
-- Pin the Go version to match `go.mod` (e.g. `go 1.26` → `golang:1.26-alpine`).
-- `go mod download` as a separate layer before `COPY . .` so dependency changes don't invalidate the source cache.
-- `CGO_ENABLED=0` for static binaries that run on `scratch`.
-- `-ldflags="-s -w"` strips debug info, reducing binary size (~30% smaller).
-- `COPY --from=builder /etc/ssl/certs/ca-certificates.crt` is required when the service makes HTTPS outbound calls from a scratch image.
-- The `scratch` base has no shell, no package manager, and no CA certs — only add what the binary actually needs.
+Cache `go mod download` before `COPY . .` so source edits reuse dependencies. Strip debug info with `-ldflags="-s -w"`.
 
 ### 2. CGO builds
 
-When the service requires CGO (sqlite via `go-sqlite3`, etc.):
+For CGO (e.g. `go-sqlite3`), add `gcc` and `musl-dev` to the builder and enable CGO:
 
 ```dockerfile
 FROM golang:1.26-alpine AS builder
@@ -116,25 +70,11 @@ RUN go mod download
 COPY . .
 
 RUN CGO_ENABLED=1 go build -ldflags="-s -w" -o /app/server ./cmd/server
-
-FROM alpine:3.21
-
-RUN apk add --no-cache ca-certificates tzdata
-
-COPY --from=builder /app/server /server
-
-EXPOSE 8080
-ENTRYPOINT ["/server"]
 ```
 
-Key differences from pure-Go:
-- `gcc` and `musl-dev` are required in the builder stage for CGO compilation.
-- The final image must be `alpine`, not `scratch`, because CGO binaries dynamically link musl libc.
-- `tzdata` is often needed for timezone-aware applications; add it explicitly.
+### 3. Non-root runtime
 
-### 3. Non-root user
-
-Run the binary as a non-root user for defense in depth:
+Dynamically linked musl binaries need Alpine rather than `scratch`. Include `tzdata` for timezone-aware services.
 
 ```dockerfile
 FROM alpine:3.21
@@ -163,18 +103,16 @@ ENTRYPOINT ["/server"]
 
 ### 4. Health checks
 
-Add a health check that calls the service's own `/health` endpoint:
+Probe `/health` via the binary or `wget` on Alpine. With a shell:
 
 ```dockerfile
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
     CMD /server health || exit 1
 ```
 
-For scratch images with no shell, the binary must support a `health` subcommand that exits 0 on success. For alpine images, use `wget` or the binary directly. Read [`references/health-check-patterns.md`](references/health-check-patterns.md) for alternatives.
+On shell-less `scratch`, use exec form `HEALTHCHECK CMD ["/server", "health"]`. The binary must implement `health` and exit 0 on success.
 
 ### 5. Multi-platform builds
-
-For multi-platform images (amd64 + arm64), use `docker buildx`:
 
 ```bash
 docker buildx build \
@@ -197,7 +135,7 @@ dockers:
 
 ### 6. CI integration (GitHub Actions)
 
-The canonical GitHub Actions job for building and pushing a Go Docker image:
+For GHCR, grant `packages: write` to `GITHUB_TOKEN` (no PAT needed), cache layers and tag both the commit SHA and `latest`:
 
 ```yaml
 jobs:
@@ -223,12 +161,6 @@ jobs:
           cache-to: type=gha,mode=max
 ```
 
-Key rules:
-- Set `packages: write` permission for GHCR pushes.
-- Use `${{ secrets.GITHUB_TOKEN }}` — no need for a personal access token.
-- Enable GitHub Actions cache for faster rebuilds.
-- Tag with both `${{ github.sha }}` for traceability and `latest` for convenience.
-
 ### 7. .dockerignore
 
 Always include a `.dockerignore` to keep the build context small:
@@ -244,47 +176,28 @@ tmp/
 node_modules/
 ```
 
-The builder only needs Go source — keep everything else out of the context.
-
 ## Outputs
 
-- A production-ready multi-stage Dockerfile for a Go service.
-- A `.dockerignore` that keeps the build context minimal.
-- CI workflow configuration for building and pushing the image on push/PR.
-- Health check wired in the Dockerfile or documented as a binary subcommand.
+Provide a multi-stage Dockerfile, minimal `.dockerignore`, health probe or documented subcommand, and requested CI build/push wiring.
 
 ## Guardrails
 
-- **Must** use `CGO_ENABLED=0` for static binaries targeting `scratch`.
-- **Must** pin the Go version in the builder stage to match `go.mod`.
-- **Must not** use `:latest` Go image tags; pin to a specific minor version.
-- **Must** add CA certificates to `scratch` images when the service makes outbound HTTPS calls.
-- **Should** run as non-root in the final image.
-- **Should** separate `go mod download` into its own layer before `COPY . .`.
-- **Should** strip debug info with `-ldflags="-s -w"`.
-- **May** use `distroless` instead of `scratch` when additional hardening is desired.
+- Pin the builder to the `go.mod` minor version (`go 1.26` → `golang:1.26-alpine`), never `:latest`.
+- For `scratch`, require `CGO_ENABLED=0` and copy CA certificates for outbound HTTPS. It has no shell, package manager or built-in CA bundle.
+- Prefer non-root execution. Keep secrets and unrelated files out of the build context.
 
 ## Validation
 
-- Run `docker build -t test .` from the repo root and confirm the image builds without errors.
-- Run `docker run --rm test` and confirm the binary starts and responds on the expected port.
-- Run `docker run --rm test /server health` (or the health endpoint) to verify the health check works.
-- If CI is configured, confirm the workflow pushes to the registry on merge to main.
-- Smoke test:
-  - should trigger: "Write a Dockerfile for this Go API service that builds a static binary and runs on scratch."
-  - should trigger: "This Go Docker build fails because of CGO linking — it needs sqlite3."
-  - should trigger: "Add a health check and non-root user to this Go service's Dockerfile."
-  - should not trigger: "Run `docker compose up` to start PostgreSQL and the app for local dev." (→ `docker-compose-dev`)
-  - should not trigger: "`go build` fails outside Docker with a GOROOT mismatch." (→ `testing-workflows`)
+1. From the repo root, run `docker build -t test .` and `docker run --rm test`. Verify startup and the expected port.
+2. Test the health endpoint or subcommand (`docker run --rm test health` with the `/server` entrypoint; `docker run --rm test /server health` without one).
+3. For CI, confirm registry publishing on merge to main.
 
 ## Examples
 
-- "Containerize this Go chi API — I want a minimal scratch image with a health check."
-- "My Go service uses go-sqlite3 and the Docker build fails on `CGO_ENABLED=0`. Fix the Dockerfile."
-- "Set up GitHub Actions to build and push this Go service's Docker image to GHCR on every push to main."
+- "Containerize this Go API on scratch with a health check."
+- "Fix the Docker link failure for `go-sqlite3` with `CGO_ENABLED=0`."
+- "Push the Go service image to GHCR on merges to main."
 
 ## Reference files
 
-- [`references/health-check-patterns.md`](references/health-check-patterns.md) — Health check alternatives for scratch, alpine, and distroless images.
-- [`../docker-compose-dev/SKILL.md`](../docker-compose-dev/SKILL.md) — Adjacent skill for local multi-service development with Docker Compose.
-- [`../testing-workflows/SKILL.md`](../testing-workflows/SKILL.md) — Route here when the Go binary fails to build outside Docker.
+- [`references/health-check-patterns.md`](references/health-check-patterns.md) — scratch, Alpine and distroless probes.

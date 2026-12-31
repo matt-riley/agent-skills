@@ -12,113 +12,48 @@ metadata:
 
 # Workflow contracts
 
-Use this skill when a task needs a durable handoff artifact instead of a chat summary, plan note, or loose prose.
-
 ## Use this skill when
 
-- You are turning planning or research results into a reusable implementation handoff.
-- A reviewer needs to return an explicit `approve|revise|blocked` decision.
-- Implementation work needs a compact execution record with validation and blockers.
-- The surrounding workflow needs stable headings and frontmatter instead of ad hoc prose.
+Create or consume a durable `v1` planner handoff, review decision, or implementation record that another phase can use without chat history.
 
 ## Do not use this skill when
 
-- A one-off chat response is enough and no durable artifact is needed.
-- The main task is inventing a new workflow instead of using the existing `v1` contracts.
-- You need a client-specific parser, hook, or enforcement layer rather than a reusable artifact template.
-
-## Routing boundary
-
-| Situation | Use this skill? | Route instead |
-| --- | --- | --- |
-| Create or consume a structured plan, review, or execution artifact in this repo | Yes | - |
-| Create or revise a reusable skill package | No | [`skill-creator`](../skill-creator/SKILL.md) |
-| Write global policy that should always apply even when no artifact is produced | No | global instructions or a scoped instruction file |
-| Produce requirements before creating the contract | No | [`to-issues`](../to-issues/SKILL.md) |
-| Break an approved contract into independently trackable tickets | No | [`to-issues`](../to-issues/SKILL.md) |
+- A chat summary suffices, or the task is a new workflow, client-specific parser, hook, or enforcement layer.
+- Use [`skill-creator`](../skill-creator/SKILL.md) for skill packages or new artifact formats, global or scoped instructions for standing policy, and [`to-issues`](../to-issues/SKILL.md) for requirements or ticket breakdowns.
 
 ## Inputs to gather
 
-**Required before editing**
-
-- Which phase the artifact serves: planning, review, or implementation.
-- The target artifact path or durable destination.
-- The current goal or `task_id`.
-- The files, directories, or surfaces that must survive the handoff.
-- The constraints, evidence, or validation commands that the next phase must retain.
-
-**Helpful if present**
-
-- The prior research memo, plan, or implementation note being converted.
-- Reviewer names or roles.
-- Existing legacy artifacts that need to be mapped into `v1`.
-
-**Only investigate if encountered**
-
-- Older ad hoc artifact shapes that the current task depends on.
-- Client-specific automation or enforcement expectations outside this repository's current tooling.
+Identify the phase, destination, goal or `task_id`, files in scope, constraints, evidence, and verification commands. Collect prior notes, legacy artifacts, and reviewer roles where relevant.
 
 ## First move
 
-1. Choose the matching `v1` template from `assets/`.
-2. Keep the template's frontmatter keys and stable headings unchanged unless `references/contract-spec.md` is being revised too.
-3. Fill only the fields supported by concrete evidence, commands, or decisions.
+Select the `assets/` template by what the next phase needs:
+
+- **Planner handoff:** scope, acceptance criteria, and commands for the executor.
+- **Review outcome:** explicit `approve`, `revise`, or `blocked` decision with evidence.
+- **Execution record:** changes, validation results, blockers, and next action.
 
 ## Workflow
 
-1. Pick the correct template:
-   - planner handoff
-   - review outcome
-   - execution record
-2. Set the required frontmatter fields:
-   - `contract_type`
-   - `contract_version`
-   - `created_by`
-   - `status`
-3. Populate the contract-specific fields from [`references/contract-spec.md`](references/contract-spec.md).
-4. During migration, accept legacy prose as input but prefer `v1` structured markdown for all new or revised artifacts.
-5. If a legacy artifact must feed the next phase, map it into the `v1` headings before handing it off.
-6. Validate the finished artifact with [`references/checklist.md`](references/checklist.md).
-7. Hand off the artifact with an explicit next action instead of assuming the next agent will infer it from chat history.
-8. If the task would require inventing a new artifact shape or parser, route to [`skill-creator`](../skill-creator/SKILL.md) instead of stretching this skill.
-
-## Outputs
-
-- A populated `v1` contract artifact using one of the templates in `assets/`:
-  - planner handoff
-  - review outcome
-  - execution record
-- Required frontmatter and headings from [`references/contract-spec.md`](references/contract-spec.md).
-- An explicit status plus a concrete next action for the next phase.
+1. Map any legacy prose needed downstream into `v1` markdown. Use `v1` for new and revised artifacts.
+2. Set `contract_type`, `contract_version: v1`, `created_by`, `status`, and phase-specific fields per [`references/contract-spec.md`](references/contract-spec.md).
+3. Fill the required sections with concrete commands, evidence, or decisions. Save the short, phase-specific artifact at the intended destination and hand it off with an explicit next action.
 
 ## Guardrails
 
-- **Must** keep the stable field names and required headings from the contract spec.
-- **Must** make the status explicit instead of burying approval or blockers in prose.
-- **Must not** invent a third artifact shape during the migration window.
-- **Must not** stretch this skill into a new parser, framework, or orchestration layer.
-- **Must not** fill missing fields with wishful prose; if the evidence is not concrete yet, leave the artifact blocked or draft.
-- **Should** keep artifacts short, phase-specific, and directly usable by the next step in the workflow.
+- Preserve template keys and headings unless revising the spec itself. Don't invent another migration format or build parsers or orchestration here.
+- Never imply approval or invent missing evidence. Use `blocked` or, where supported, `draft` and state what's missing.
 
 ## Validation
 
-- Confirm the artifact uses the correct template and `contract_version: v1`.
-- Confirm all shared frontmatter keys are present.
-- Confirm the contract-specific headings exist and are populated with concrete content.
-- Confirm any commands, evidence, or blockers are explicit enough that the next phase does not need to reconstruct them from chat history.
-- Confirm the next action is obvious within a few seconds of reading the artifact.
-- Confirm any example artifact in this package uses real-looking filled values instead of placeholder ellipses.
-- Run [`scripts/validate-contracts.mjs`](scripts/validate-contracts.mjs) after changing `assets/`, `references/`, or contract samples so required frontmatter, status values, and headings stay mechanically checked.
-
-- Smoke test:
-  - should trigger: "Turn this approved plan into a v1 execution handoff with blockers."
-  - should not trigger: "Write a PRD for this idea before we create tickets." (→ `to-issues`)
+- Apply [`references/checklist.md`](references/checklist.md): verify template, version, required fields, valid status, and populated headings. Can the next agent act on the commands, evidence, and blockers without reconstructing the conversation?
+- Use realistic values, not ellipses, in examples. Run [`scripts/validate-contracts.mjs`](scripts/validate-contracts.mjs) after changes to `assets/`, `references/`, or contract samples.
 
 ## Examples
 
-- "Turn this approved plan into a `v1` planner handoff with `status: ready`, `task_id`, validation commands, and a next action the executor can start immediately."
-- "Rewrite these review notes into a review-outcome contract with `status: revise`, the comments that were accepted, and the ones intentionally left unresolved."
-- "Record the current implementation wave in an execution record that names the changed files, the checks run, and the remaining blocker."
+- Convert an approved plan to a `status: ready` handoff with `task_id` and validation commands.
+- Record `status: revise` with accepted and unresolved review comments.
+- Record changed files, checks run, and the remaining implementation blocker.
 
 ## Reference files
 

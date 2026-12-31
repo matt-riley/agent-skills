@@ -12,101 +12,50 @@ metadata:
 
 # AWS Lambda Go deployment
 
-Use this skill when a Go Lambda fails because the binary, runtime, package layout, or event wiring is wrong and you need the smallest deployment-focused fix before widening into SAM, IAM, or CI triage.
-
 ## Use this skill when
 
-- A Go AWS Lambda fails to deploy, package, or start correctly.
-- `sam build` or a manual zip step is producing the wrong binary layout for a Go function.
-- The function is missing `bootstrap`, uses the wrong handler name, or was built for macOS instead of Linux.
-- You need to check Lambda Function URL or API Gateway wiring after confirming the Go binary should boot.
-- CloudWatch Logs need inspection to separate init/runtime failures from application-code failures.
+Diagnose Go Lambda build targets, zip layout, startup, handlers or invocation wiring.
 
 ## Do not use this skill when
 
-- The main problem is SAM template YAML, CloudFormation stack behavior, or IAM role wiring.
-- The failure is `AccessDenied` on `sts:AssumeRole` or `sts:AssumeRoleWithWebIdentity`.
-- The core issue is a plain Go compile or test failure before Lambda packaging begins.
-- The primary failure is a GitHub Actions workflow problem rather than the Lambda deployment path itself.
+Hand off as soon as the primary failure is:
 
-## Routing boundary
-
-| Situation | Use this skill? | Route instead |
-| --- | --- | --- |
-| Go Lambda packaging, runtime, bootstrap, or handler problems | Yes | - |
-| SAM template YAML, CloudFormation stack rollback, or IAM resource wiring | No | [`sam-cloudformation`](../sam-cloudformation/SKILL.md) |
-| Deploy workflow fails on AssumeRole or OIDC auth | No | [`sam-cloudformation`](../sam-cloudformation/SKILL.md) |
-| Go code does not compile before packaging | No | [`testing-workflows`](../testing-workflows/SKILL.md) |
-| CI workflow structure or runner behavior is failing | No | [`github-actions-failure-triage`](../github-actions-failure-triage/SKILL.md) |
+- SAM YAML, CloudFormation rollback, IAM wiring or OIDC `AccessDenied` on `sts:AssumeRole` or `sts:AssumeRoleWithWebIdentity` → [`sam-cloudformation`](../sam-cloudformation/SKILL.md).
+- Go compilation or tests before packaging → [`testing-workflows`](../testing-workflows/SKILL.md).
+- Workflow structure or runner behavior → [`github-actions-failure-triage`](../github-actions-failure-triage/SKILL.md).
 
 ## Inputs to gather
 
-**Required before editing**
-
-- Target Lambda architecture (`amd64` or `arm64`) and whether the function runs on Graviton.
-- Build path: `sam build`, Makefile, or manual `go build` plus zip.
-- Runtime and handler settings from the SAM template or deployment config.
-- The exact error from Lambda, SAM, or CloudWatch Logs.
-
-**Helpful if present**
-
-- `sam build` output or Docker build logs.
-- The built artifact layout (`bootstrap`, handler path, zip contents).
-- Function URL or API Gateway event configuration.
-- Recent CloudWatch log lines around `INIT_START` and `START`.
-
-**Only investigate if encountered**
-
-- Cross-account deploy wiring.
-- Downstream API Gateway integration responses after the function starts successfully.
-- Provisioned concurrency or alias-specific rollout details.
+Get the exact Lambda, SAM or CloudWatch error, build path (`sam build`, Makefile or manual `go build` and zip), build logs, deployed architecture, runtime and `Handler` config.
 
 ## First move
 
-1. Classify the failure as build-time, package-layout, runtime-startup, or event-wiring.
-2. Confirm the target runtime, architecture, and executable name before changing code.
-3. Prefer `sam build --use-container` or an equivalent Linux build path before trusting a local macOS binary.
+Locate the first failing stage: build, package layout, runtime startup or event wiring. Match the executable name and target architecture to the runtime before changing code.
 
 ## Workflow
 
-1. Confirm the Lambda runtime contract first: for Go functions prefer `provided.al2` or `provided.al2023`, not deprecated `go1.x`.
-2. Build for the real Lambda target: use `sam build --use-container` for reproducible Linux builds, or manually cross-compile with `GOOS=linux` and `GOARCH=amd64` (or `arm64` on Graviton).
-3. Verify the artifact layout matches the runtime expectation:
-   - zipped custom-runtime binaries should be named `bootstrap`
-   - SAM `Handler` values must match the deployed executable path when that path is used instead of `bootstrap`
-4. Inspect the built zip or `.aws-sam` output before redeploying so you know whether the executable, permissions, and path are correct.
-5. If deployment succeeds but invocation fails, read CloudWatch Logs and look for `INIT_START` and `START` before assuming an application-code bug.
-6. If the binary boots, then check Function URL or API Gateway wiring, event payload shape, and template event definitions.
-7. Route away immediately when the real blocker is SAM stack configuration, IAM OIDC auth, CI orchestration, or a plain Go build failure.
+1. Use `provided.al2` or `provided.al2023`, never deprecated `go1.x` for new or repaired deployments.
+2. Build for Linux via `sam build --use-container` or cross-compile with `GOOS=linux GOARCH=amd64` (`GOARCH=arm64` for Graviton). Never ship a native macOS binary.
+3. Inspect the zip or `.aws-sam` output for executable permissions and path. Name zipped custom-runtime binaries `bootstrap`; where a SAM handler path is used instead, match `Handler` to the deployed executable.
+4. For invocation failures, check CloudWatch Logs for `INIT_START` and `START` before blaming application code. Only after confirming boot, inspect Function URL or API Gateway wiring, payload shape, template event definitions and downstream responses.
 
 ## Outputs
 
-- A clear diagnosis of whether the failure is packaging, runtime selection, artifact layout, or event wiring.
-- The corrected build/deploy assumptions for Linux architecture, executable naming, and runtime choice.
-- A clean handoff to `sam-cloudformation`, `testing-workflows`, or `github-actions-failure-triage` when this skill is not the right owner.
+Report the failing stage, evidence and smallest build, runtime, artifact or event correction, or name the owning skill.
 
 ## Guardrails
 
-- Never trust a macOS-built Go binary to run in Lambda; cross-compile for Linux or build in a SAM container.
-- Never keep `go1.x` as the target runtime for new or repaired Go Lambda deployments.
-- Never assume a code bug before checking CloudWatch init/start logs for startup evidence.
-- Do not stretch this skill into SAM stack repair or IAM trust-policy debugging once those are the primary blocker.
+Don't widen packaging fixes into stack, trust-policy or CI repair. Investigate cross-account deployment, provisioned concurrency and aliases only when implicated.
 
 ## Validation
 
-- Confirm the runtime is `provided.al2` or `provided.al2023` and the target architecture matches the deployed function.
-- Confirm the deployment artifact contains the expected executable name (`bootstrap` or the configured handler path).
-- Re-run the narrowest available build or packaging command and verify the artifact layout before redeploying.
-- If the function is deployed, inspect CloudWatch logs for `INIT_START` and `START` to confirm whether the runtime got far enough to execute code.
-- Smoke test:
-  - should trigger: "Our Go Lambda was built on macOS and now fails in AWS with an exec-format or missing-bootstrap style startup error."
-  - should not trigger: "The deploy job fails before deployment because GitHub Actions gets AccessDenied on AssumeRoleWithWebIdentity." (→ `sam-cloudformation`)
+Rerun the narrowest build or packaging command. Recheck runtime, architecture and artifact layout before redeployment. For deployed functions, verify startup in CloudWatch.
 
 ## Examples
 
-- "Package this Go Lambda for SAM so it runs on Lambda instead of failing at startup with a missing `bootstrap`."
-- "We switched a Go function to Lambda arm64 and now the binary will not start; check the runtime, GOARCH, and zip layout."
-- "This Go Lambda deploys, but the Function URL returns errors; verify the binary boots before checking the event wiring."
+- Exec-format error after moving to arm64 → check `GOARCH` and zip contents.
+- Function URL errors → prove startup before debugging events.
+- AssumeRole failure before deployment → hand off without inspecting function logs.
 
 ## Reference files
 

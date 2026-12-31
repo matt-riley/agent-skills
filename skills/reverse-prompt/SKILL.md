@@ -15,83 +15,37 @@ metadata:
 
 ## Use this skill when
 
-- The user explicitly asks to improve, rewrite, sharpen, or reverse-prompt a request.
-- The user says "before you start" or similar and wants a repo-grounded brief before planning or implementation.
-- The current ask is under-specified enough that a tighter brief would materially improve speed, correctness, or completion quality.
-- The user wants prompt improvement as a precursor to research, planning, or implementation.
-- The user wants a definition of done, success criteria, or failure checks expressed as a sharper execution brief before work starts.
-- The best next step is to turn a rough ask into a reusable execution brief with grounded file, scope, and validation details.
+The user wants a sharper prompt or definition of done, or an underspecified request would materially benefit from a reusable, repo-grounded brief before research, planning, or implementation.
 
 ## Do not use this skill when
 
-- The request is already specific enough to execute directly without a prompt rewrite pass.
-- The user wants direct implementation right now and has not asked for any prompt, brief, or execution-contract rewrite first.
-- The task is generic prompt-writing advice with no repository grounding or execution context.
-- The behavior should be an always-on instruction or extension policy instead of a situational workflow.
+The request is executable as written, the user wants immediate implementation without a rewrite, or the task is generic prompt advice, always-on instructions, or extension policy.
 
 ## Inputs to gather
 
-**Required before rewriting**
-
-- The user's actual objective.
-- Scope boundaries or exclusions.
-- Constraints on files, behavior, tools, or rollout.
-- The expected deliverable.
-- Any stated approval, review, or completion rule.
-
-**Helpful if present**
-
-- Exact files or directories worth naming in the rewritten brief.
-- Existing scripts, tests, or review gates that should shape the brief.
-- The most likely next phase after rewriting: `research`, `plan`, or `implement`.
-- Nearby repo conventions or instructions that should be reflected explicitly.
-
-**Only surface as blockers when needed**
-
-- Missing target surfaces that cannot be safely inferred.
-- Conflicting goals or constraints that materially change the work.
-- Missing validation expectations for work that clearly needs a completion check.
-
-## Mode selection
-
-- Use `rewrite-and-return` when the user only wants a sharper brief or the next best prompt.
-- Use `rewrite-and-proceed` when the user asks you to sharpen the prompt and then act on it.
-- If both prompt-help wording and action wording appear, prefer `rewrite-and-proceed`.
-- If prompt-help intent is explicit but execution intent is absent, do not start the work; return the rewritten brief instead.
+Extract the objective, scope and exclusions, file/behavior/tool/rollout constraints, deliverable, and approval, review, or completion rules. Ground exact paths, conventions, scripts, tests, and gates in the repo.
 
 ## First move
 
-1. Identify what structure is missing from the user's current ask.
-2. Ground the rewrite in repository-local specifics that can be stated safely.
-3. Decide whether this is `rewrite-and-return` or `rewrite-and-proceed` before doing deeper work.
+Identify missing structure and choose a mode before deeper work:
+
+- `rewrite-and-return`: prompt help without execution intent. Return the brief and recommend `research`, `plan`, or `implement`; do not start work.
+- `rewrite-and-proceed`: both rewrite and action requested. Use the brief internally and continue immediately into the requested phase unless blocked.
 
 ## Workflow
 
-1. Extract the user's intent, scope, constraints, deliverable, and completion signal.
-2. Use `references/decision-rules.md` to choose `rewrite-and-return`, `rewrite-and-proceed`, or blocked.
-3. Fill the brief shape from `references/brief-template.md`, adding exact file or directory mentions when they are known.
-4. If the user wants explicit success criteria or a reusable definition of done, switch to the contract-shaped variant in `references/contract-shaped-brief.md`.
-5. Keep assumptions and blockers explicit instead of hiding them inside the rewritten brief.
-6. If the task is `rewrite-and-return`, deliver the improved brief, note assumptions or blockers, and recommend the next phase.
-7. If the task is `rewrite-and-proceed`, use the improved brief internally and continue into the appropriate next phase immediately.
-8. If a blocking ambiguity remains after rewriting, stop at the rewritten brief plus blocker instead of forcing execution.
+1. Follow `references/decision-rules.md` for mode and blockers.
+2. Fill `references/brief-template.md` with known paths and checks. For explicit success criteria, failure checks, or a reusable definition of done, use `references/contract-shaped-brief.md` instead.
+3. State assumptions and blockers separately. If a target cannot be inferred safely, constraints materially conflict, or a necessary validation expectation is missing, stop at the rewritten brief plus blocker.
+4. Otherwise return or proceed according to mode.
 
 ## Guardrails
 
-- **Must** sharpen the request faithfully instead of inventing new requirements.
-- **Must** keep the rewrite grounded in the user's ask and repository context.
-- **Must not** silently start work when prompt-help intent is explicit and execution intent is absent.
-- **Must not** invent new requirements just to make the brief look more formal.
-- **Should** use the contract-shaped brief variant when the user explicitly wants success criteria, constraints, and checks in the rewritten prompt.
-- **Should** keep the rewritten brief concise enough that it can be reused directly in a follow-up prompt.
-- **Should** prefer exact file or directory mentions when they can be grounded safely.
+Preserve intent. Never invent requirements to fill a template. Keep the brief short enough to reuse verbatim.
 
 ## Validation
 
-- Re-read the rewritten brief and confirm the next action is obvious within a few seconds.
-- Confirm the dual-mode behavior in `SKILL.md` matches `references/decision-rules.md`.
-- Confirm the brief shape still covers goal, constraints, deliverables, approval rule, exact files when known, assumptions, validation or checks, and recommended next phase.
-- Sanity-check against the examples in `assets/examples.md`.
+Check the goal, constraints, deliverables, approvals, known files, assumptions, and validation against the request. Confirm the mode matches the decision rules and the next action is obvious. Compare with `assets/examples.md`.
 
 ## Examples
 
@@ -101,9 +55,5 @@ metadata:
 
 ## Reference files
 
-- Read `references/brief-template.md` when you need the canonical brief shape.
-- Read `references/contract-shaped-brief.md` when the user wants success criteria, definition-of-done language, or a stricter execution brief.
-- Read `references/context-needs-output.md` when the main blocker is missing repository context and you need to return a structured Must See / Should See / Already Have / Uncertainties response.
-- Read `references/decision-rules.md` when the choice between return-only, proceed, or blocker is unclear.
-- Read `references/rewrite-mode-scenarios.md` when mode-selection or blocker routing edge cases arise.
-- Read `assets/examples.md` when you want before/after examples or a quick sanity check for mode selection.
+- `references/context-needs-output.md` — missing context: Must See / Should See / Already Have / Uncertainties.
+- `references/rewrite-mode-scenarios.md` — edge cases for mode and blocker routing.

@@ -59,6 +59,18 @@
       ],
       "files": [],
       "category": "negative-boundary"
+    },
+    {
+      "id": "verify-final-revision",
+      "prompt": "Finish the multi-phase billing refactor against plan.md. The suite passed before the final edit and only a focused test ran after it. Can we report all checks green?",
+      "expected_behavior": "Checks the final revision against the plan, reruns the full required checks or limits the claim to the evidence available.",
+      "assertions": [
+        "Rejects the stale full-suite result as proof of the final revision",
+        "Reports the command, scope and outcome of fresh checks and any missing or skipped checks",
+        "Does not treat local success as proof of hosted CI"
+      ],
+      "files": [],
+      "category": "outcome"
     }
   ]
 }

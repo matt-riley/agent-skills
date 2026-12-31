@@ -12,70 +12,28 @@ metadata:
 
 # Go CLI development
 
-Use this skill when building, extending, or releasing a Go command-line tool. It covers the full lifecycle: project structure, subcommand and flag patterns, config wiring, output presentation, release packaging, and Homebrew distribution.
-
 ## Use this skill when
 
-- Creating a new Go CLI tool from scratch.
-- Adding subcommands, flags, or argument handling to an existing Go CLI.
-- Wiring configuration (viper, env vars, config files) into a CLI.
-- Formatting CLI output: tables, colors, progress bars, or structured text.
-- Building a TUI with Bubble Tea or similar Charmbracelet libraries.
-- Setting up or debugging a goreleaser configuration for multi-platform release.
-- Adding Homebrew formula distribution to a Go CLI release pipeline.
-- Injecting version info at build time with `-ldflags`.
-- Handling signals, graceful shutdown, or terminal state cleanup in a CLI.
+Build or extend a Go CLI: commands, arguments, flags, config, tables or JSON, TUIs, terminal cleanup, shutdown, version injection and multi-platform GoReleaser/Homebrew distribution.
 
 ## Do not use this skill when
 
-- The Go CLI fails to build or test and the root cause is toolchain, GOROOT, or CI-parity — use [`testing-workflows`](../testing-workflows/SKILL.md).
-- Individual tests in the CLI package are failing on logic or coverage — use [`testing-workflows`](../testing-workflows/SKILL.md).
-- The task is only about error-handling design or `func(string) error` covariance — use [`go-error-patterns`](../go-error-patterns/SKILL.md).
-- The CLI does not exist yet and the user only wants a discovery pass — use [`context-map`](../context-map/SKILL.md).
-
-## Routing boundary
-
-| Situation | Use this skill? | Route instead |
-| --- | --- | --- |
-| New Go CLI tool, starting from scratch | Yes | — |
-| Adding a `serve` subcommand with flags to an existing Go CLI | Yes | — |
-| Wiring viper config + env vars into a CLI's command tree | Yes | — |
-| Setting up goreleaser with Homebrew tap for a Go CLI | Yes | — |
-| `go build` fails on this CLI and the error is a toolchain mismatch | No | [`testing-workflows`](../testing-workflows/SKILL.md) |
-| A test in `cmd/` is failing on wrong output, not on build | No | [`testing-workflows`](../testing-workflows/SKILL.md) |
-| Designing Go error types for CLI error messages | No | [`go-error-patterns`](../go-error-patterns/SKILL.md) |
+- Build, GOROOT, CI parity, test logic or coverage fails: [`testing-workflows`](../testing-workflows/SKILL.md).
+- Only error design or `func(string) error` compatibility matters: [`go-error-patterns`](../go-error-patterns/SKILL.md).
+- The user asks for pre-edit discovery only: [`context-map`](../context-map/SKILL.md).
+- The release pipeline itself fails: [`goreleaser-release-pipeline`](../goreleaser-release-pipeline/SKILL.md).
 
 ## Inputs to gather
 
-**Required before editing**
-
-- The CLI name, module path, and intended command tree (or a request that implies them).
-- Whether the repo already has a CLI framework (cobra) or uses stdlib `flag`.
-- Whether goreleaser and Homebrew tap distribution are expected.
-
-**Helpful if present**
-
-- The existing `main.go`, `cmd/` layout, and any `.goreleaser.yaml`.
-- The target platforms (darwin, linux, windows) for release.
-- Any existing Homebrew tap repo or formula pattern.
-
-**Only investigate if encountered**
-
-- Whether cobra adds value over stdlib `flag` for the command tree size.
-- Whether Bubble Tea or other Charmbracelet libraries should be introduced for TUI needs.
-- Whether `ldflags` version injection is already wired or needs to be added.
+CLI name, module path, command tree, existing framework, target platforms and whether GoReleaser or a Homebrew tap is expected.
 
 ## First move
 
-1. If the CLI does not exist yet, scaffold the canonical structure: `main.go` → `cmd/<name>/root.go` with cobra or stdlib `flag`.
-2. If the CLI exists, identify the command tree and the specific subcommand, flag, or config surface being changed.
-3. Check whether goreleaser or Homebrew config already exists before adding release plumbing.
+Trace `main.go` through `cmd/` to the affected command, flag or config. For a new CLI, start with the layout below. Inspect existing version injection, `.goreleaser.yaml` and tap formulas before adding release wiring.
 
 ## Workflow
 
 ### 1. Project structure
-
-Use the canonical Go CLI layout:
 
 ```
 <cli-name>/
@@ -90,19 +48,7 @@ Use the canonical Go CLI layout:
 └── .goreleaser.yaml     # release config (when ready)
 ```
 
-`main.go` should be thin — import `cmd`, call `Execute()`:
-
-```go
-package main
-
-import "github.com/owner/repo/cmd/cli"
-
-func main() {
-    cli.Execute()
-}
-```
-
-Prefer stdlib `flag` for CLIs with 1-3 commands and simple flags. Introduce cobra only when the command tree is deep, subcommands need `PreRunE` hooks, or the existing repo convention already uses it. Read [`references/cli-framework-choice.md`](references/cli-framework-choice.md) for the decision table.
+Keep `main.go` to the import and `cli.Execute()` call. Start with stdlib `flag` for 1–3 simple commands. Follow existing Cobra conventions; deep trees or `PreRunE` hooks may justify introducing it.
 
 ### 2. Version injection
 
@@ -164,18 +110,14 @@ func Init() (*Config, error) {
 }
 ```
 
-Prefer the `~/.config/<cli>/` convention for config files and `<CLI>_` prefix for env vars. Do not hard-code paths to the user's home directory; use `os.UserHomeDir()` or viper's `$HOME` expansion.
+Prefer `~/.config/<cli>/` and the `<CLI>_` env prefix. Resolve home with `os.UserHomeDir()` or Viper's `$HOME` expansion.
 
 ### 4. Output formatting
 
-Keep output formatting library choices minimal and consistent:
-
-- **Tables**: `github.com/jedib0t/go-pretty/v6/table` or `github.com/olekukoneko/tablewriter`
-- **Colors**: `github.com/fatih/color` for simple colored output; avoid color when stdout is not a terminal (check `os.Stdout` with `term.IsTerminal`)
-- **Progress bars**: `github.com/schollz/progressbar/v3` for file downloads or long operations
-- **Structured output**: add a `--json` / `--output json` flag for machine-readable output; use `encoding/json` with a dedicated output struct
-
-Do not import a large framework just for color. Prefer the smallest dependency that solves the immediate formatting need.
+- Tables: `github.com/jedib0t/go-pretty/v6/table` or `github.com/olekukoneko/tablewriter`.
+- Color: `github.com/fatih/color` only for terminals (check `os.Stdout` with `term.IsTerminal`).
+- Long operations: `github.com/schollz/progressbar/v3`.
+- Structured data: `--json` / `--output json` with `encoding/json` and a dedicated output struct.
 
 ### 5. Signal handling and graceful shutdown
 
@@ -194,18 +136,13 @@ For Bubble Tea TUIs, the framework handles signals; do not add a second signal h
 
 ### 6. Goreleaser and Homebrew distribution
 
-Use [`references/goreleaser-homebrew.md`](references/goreleaser-homebrew.md) as the canonical full goreleaser and Homebrew configuration.
-
-Key rules:
-- Set `CGO_ENABLED=0` for static binaries that run on scratch containers and minimal Linux.
-- The Homebrew tap token must be available as `HOMEBREW_TAP_GITHUB_TOKEN` in CI.
-- Include at least `darwin` and `linux` in `goos`; add `windows` only when explicitly requested.
-- The `archives.name_template` should produce clean filenames without Go's arch convention.
-- Keep the tap owner, tap repository, commit author, and contact email as project-specific placeholders until the release owner supplies them.
+- Set `CGO_ENABLED=0` for static distribution binaries (scratch or minimal Linux).
+- Include `darwin` and `linux` in `goos`; add `windows` only on request. Normalize Go arch names with `archives.name_template`.
+- Supply `HOMEBREW_TAP_GITHUB_TOKEN` in CI. Leave tap owner, repository, commit author and contact email as placeholders until supplied by the release owner.
 
 ### 7. Testing CLI behavior
 
-Test CLI commands as integration tests, not unit tests of cobra setup:
+Capture stdout/stderr with `cmd.SetOut` and `cmd.SetErr`. Test one behavior per case (help, flag parsing, invalid-input errors), not Cobra wiring.
 
 ```go
 func TestRootCmd_HelpFlag(t *testing.T) {
@@ -219,49 +156,26 @@ func TestRootCmd_HelpFlag(t *testing.T) {
 }
 ```
 
-Capture stdout/stderr with `cmd.SetOut` and `cmd.SetErr`. Test one behavior per case: help output, flag parsing, error messages on invalid input. Do not test cobra wiring itself; test the observable CLI behavior.
-
 ## Outputs
 
-- A Go CLI project with the canonical `main.go` → `cmd/` → `internal/` structure.
-- Subcommand and flag wiring that follows the repo's chosen framework convention.
-- Version injection via ldflags and a working goreleaser configuration.
-- Homebrew formula distribution wired when the CLI is release-ready.
-- CLI-specific tests that assert observable behavior, not framework wiring.
+Deliver the requested command/config changes and CLI integration tests, plus versioned release and tap wiring when in scope.
 
 ## Guardrails
 
-- **Must** start with stdlib `flag` and ask before introducing cobra.
-- **Must** use `CGO_ENABLED=0` for static binaries intended for distribution.
-- **Must not** hard-code `$HOME` paths; use `os.UserHomeDir()` or viper path expansion.
-- **Must not** import a large framework just for color output.
-- **Should** provide `--json` output for scripting when the CLI produces structured data.
-- **Should** wire signal handling for any long-running process.
-- **Should** keep `main.go` thin — import `cmd`, call `Execute()`, return.
-- **May** introduce Bubble Tea or Charmbracelet libraries when a TUI is explicitly requested.
+- Ask before introducing Cobra. Add Bubble Tea or other Charmbracelet TUI libraries only for explicit TUI requests.
+- Never hard-code home paths or pull in a large framework just for color.
 
 ## Validation
 
-- Run `go build ./...` from the repo root and confirm the CLI binary builds without errors.
-- Run `go test ./...` and confirm CLI integration tests pass.
-- If goreleaser is wired, run `goreleaser check` to validate the config (skip `goreleaser release --snapshot` unless asked).
-- Confirm version injection works: `<binary> --version` prints the expected version, commit, and date.
-- Smoke test:
-  - should trigger: "Create a new Go CLI called `tunnel` that takes a `--port` flag and prints a connection message."
-  - should trigger: "Add a `list` subcommand to my existing Go CLI with table output and a `--format json` flag."
-  - should trigger: "Wire goreleaser and Homebrew distribution for this Go CLI tool."
-  - should not trigger: "`go build` fails on this CLI with a GOROOT error." (→ `testing-workflows`)
-  - should not trigger: "The table output test in `cmd/list_test.go` is failing." (→ `testing-workflows`)
+Run `go build ./...` and `go test ./...` from the repo root. Check `<binary> --version` for version, commit and date. With GoReleaser, run `goreleaser check`; skip `goreleaser release --snapshot` unless asked.
 
 ## Examples
 
-- "Scaffold a new Go CLI called `gh-myrepo` with cobra, a `list` subcommand that prints a table, and version injection."
-- "Add a `--config` flag that reads a YAML file from `~/.config/<cli>/` using viper."
-- "Set up goreleaser for my Go CLI to release darwin/amd64, darwin/arm64, and linux/amd64 binaries with a Homebrew formula."
+- "Add a `list` subcommand with table and `--format json` output."
+- "Read YAML from `~/.config/<cli>/` or `--config` with Viper."
+- "Release darwin/amd64, darwin/arm64 and linux/amd64 binaries with a Homebrew formula."
 
 ## Reference files
 
-- [`references/cli-framework-choice.md`](references/cli-framework-choice.md) — Decision table for stdlib `flag` vs cobra, plus project structure conventions.
-- [`references/goreleaser-homebrew.md`](references/goreleaser-homebrew.md) — Full goreleaser config reference, Homebrew tap setup, CI token wiring, and release checklist.
-- [`../goreleaser-release-pipeline/SKILL.md`](../goreleaser-release-pipeline/SKILL.md) — Adjacent skill for goreleaser-specific debugging when the release pipeline itself fails.
-- [`../testing-workflows/SKILL.md`](../testing-workflows/SKILL.md) — Route here when the CLI fails to build due to toolchain or CI-parity issues.
+- [`references/cli-framework-choice.md`](references/cli-framework-choice.md) — `flag` vs Cobra and layout conventions.
+- [`references/goreleaser-homebrew.md`](references/goreleaser-homebrew.md) — full release config, tap setup, CI token and checklist.

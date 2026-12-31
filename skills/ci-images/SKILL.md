@@ -15,34 +15,21 @@ metadata:
 
 ## Use this skill when
 
-- Pre-flighting the same checks CI runs (generation, formatting, static analysis, tests) before pushing.
-- Preparing a release or validating Docker image tags and publishing workflow.
-- Investigating why CI rejects a change that appeared to work locally.
+Check local CI parity before pushing, investigate local drift or verify Docker release readiness, triggers and tags.
 
 ## Do not use this skill when
 
-- The task is diagnosing an already-failing Actions run (use `github-actions-failure-triage`).
-- The change is pure application code with no build or release impact.
+Route a failing Actions run to `github-actions-failure-triage`. Skip application-only changes without build or release impact.
 
 ## Inputs to gather
 
-- The repository's local CI equivalents (`make` targets, scripts, or documented commands).
-- Whether the release is triggered by tag, release publish, or manual dispatch.
-- The current image tagging convention (floating aliases, `latest` pointer, semver pins).
+Read the CI workflow, documented local targets, Dockerfile, build context and release tagging conventions.
 
 ## First move
 
-- Run the local equivalents of each CI check in order and fix each one before moving on.
+Map each CI stage to its local equivalent. Run in CI order, fixing the first failure before continuing.
 
-## Outputs
-
-- Local CI parity results for generation, formatting, static analysis, and tests, with the failing stage identified or green status confirmed.
-- Release-readiness status showing generated artifacts are current and the working tree only contains intended changes.
-- Confirmed image publishing trigger and tag set (`vX.Y.Z`, `X.Y`, `X`, `latest`) for the release path under review.
-
-## CI checks → local equivalents
-
-CI fails fast on these in order. Run them locally before pushing:
+## Workflow
 
 | CI check                  | Local command                              |
 | ------------------------- | ------------------------------------------ |
@@ -51,46 +38,22 @@ CI fails fast on these in order. Run them locally before pushing:
 | Static analysis           | `make vet` (or `go vet ./...`)             |
 | Tests                     | `make test`                                |
 
-If any fail locally, they will fail in CI. Fix before pushing.
+1. After generation, confirm `git diff` is clean for generated output. Verify the rest of the tree contains only intended changes.
+2. Before release, run applicable schema checks (`make validate-openapi` or equivalent) and any repo readiness script such as `scripts/release-readiness.sh`.
+3. For images, match the Dockerfile and build context to the publishing workflow and run the local image build where applicable.
 
-## Docker image publishing
+## Outputs
 
-Typical trigger: GitHub Release publish, or `workflow_dispatch` for manual runs.
-
-Standard tagging strategy on release:
-
-- `vX.Y.Z` — exact semver
-- `X.Y`, `X` — floating semver aliases
-- `latest` — points to newest release
-
-## Pre-release checklist
-
-1. All tests pass: `make test`
-2. Generated code committed: run `make generate`, confirm `git diff` is clean
-3. Schema/spec validation passes (if applicable): `make validate-openapi` or equivalent
-
-## Workflow
-
-1. Identify the CI stages that must stay green locally (generate, format, lint/static, test, image build).
-2. Run local equivalents in CI order; fix the first failure before continuing.
-3. Confirm generated artifacts are current and committed when generation is part of the pipeline.
-4. For image work, confirm Dockerfile/build context matches the publishing workflow.
-5. Check release readiness (clean tree, intended tags `vX.Y.Z` / `X.Y` / `X` / `latest`).
-6. Run any repo release-readiness script (for example `scripts/release-readiness.sh` when present).
-7. Only after local parity and a clean tree, trigger or document the image publish path.
-8. Treat remote CI as authoritative; local green is necessary but not sufficient alone.
+Report stage results, the first blocker or readiness status, generated-file freshness and the verified release trigger and tags.
 
 ## Guardrails
 
-- Never publish an image from a dirty working tree.
-- Never publish with stale generated code — generation output must be committed.
-- CI is the authoritative gate; local checks mirror it but do not replace it.
+- Never publish from a dirty tree or with stale or uncommitted generated output. Local parity does not replace authoritative remote CI.
+- Readiness checks stop at reporting. Only trigger or document publishing when requested and after local parity and a clean tree.
 
 ## Validation
 
-- Run the repository's documented local CI equivalents before claiming release readiness.
-- Confirm generated output is current and `git diff` only contains intended changes.
-- For image publishing, verify the release trigger and tag set without publishing from a dirty tree.
+Verify the actual trigger (tag, GitHub Release publish or manual `workflow_dispatch`) and intended tags: exact `vX.Y.Z`, floating `X.Y` and `X`, and `latest` pointing to the newest release.
 
 ## Reference files
 

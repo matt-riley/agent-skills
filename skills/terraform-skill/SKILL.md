@@ -12,59 +12,21 @@ metadata:
 
 # Terraform skill
 
-Use this skill when working with Terraform or OpenTofu infrastructure code. It diagnoses the failure mode first, then loads only the relevant reference file rather than preloading all context.
-
 ## Use this skill when
 
-- Creating or reviewing Terraform/OpenTofu configurations or modules
-- Setting up or debugging tests (native `terraform test`, Terratest, mock providers)
-- Structuring multi-environment deployments or choosing module patterns
-- Implementing or debugging IaC CI/CD pipelines
-- Configuring or migrating remote state backends
-- Choosing state organization for multi-team environments
-- Performing security scans or compliance checks on Terraform code
+Write, review or debug Terraform/OpenTofu modules, tests, state, security scans or delivery pipelines.
 
 ## Do not use this skill when
 
-- The question is basic HCL syntax already in model knowledge — answer directly
-- The question is about a cloud provider API unrelated to Terraform (link to provider docs instead)
-- The question is about CI/CD for a non-IaC project — see `github-actions-failure-triage` or `github-actions-local-repro`
-
-## Routing boundary
-
-| Situation | Use this skill? | Route instead |
-| --- | --- | --- |
-| Terraform/OpenTofu module authoring, review, or debugging | Yes | — |
-| GitHub Actions workflow for a non-Terraform project | No | `github-actions-failure-triage` or `github-actions-local-repro` |
-| Security scan failures on non-IaC code | No | `secret-scan-triage` |
-| General code navigation or LSP usage | No | `code-intelligence` |
-| Root-cause debugging a specific Terraform failure | Yes (diagnose failure mode first) | `systematic-debugging` if the failure is not IaC-specific |
+Answer basic HCL or unrelated provider API questions directly. Route non-IaC Actions failures and local repro to `github-actions-failure-triage`.
 
 ## Inputs to gather
 
-**Required before starting**
-- Terraform/OpenTofu version (determines which features are available — see Feature Guard Table in `references/code-patterns.md`)
-- Backend type (S3, Azure, GCS, Terraform Cloud, local)
-- Provider list and approximate versions
-- Execution path (local CLI, CI/CD, Terraform Cloud/Enterprise)
-- Criticality of the target environment (prod / non-prod)
-
-**Helpful if present**
-- Existing `versions.tf` and `.terraform.lock.hcl`
-- CI configuration files (`.github/workflows/`, `.circleci/config.yml`)
-- Current error output or `terraform plan` output
-- Existing module structure
-
-**Only investigate if encountered**
-- Multi-team state sharing patterns (check `references/state-management.md`)
-- Sentinel/OPA policy configurations
-- Atlantis or Terraform Cloud run triggers
+Runtime and provider versions, lockfile, backend, target environment and criticality, execution path, module layout, error or plan. Inspect shared state and policy gates when relevant.
 
 ## First move
 
-1. Establish the version floor — check the runtime version against the Feature Guard Table in `references/code-patterns.md` before emitting any feature-specific HCL.
-2. Diagnose the failure mode using the routing table below, then load only the matching reference file.
-3. Emit the Response Contract before generating any HCL, CI changes, or state operations.
+Check the Feature Guard Table in `references/code-patterns.md` against the version floor. Emit the Response Contract before HCL, CI edits or state operations.
 
 ## Workflow
 
@@ -120,13 +82,6 @@ Use this skill when working with Terraform or OpenTofu infrastructure code. It d
 
 - Run `terraform fmt -check && terraform validate && terraform plan -out=tfplan` in order
 - Run `trivy config .` or `checkov -d .` for security scans
-- Smoke-test trigger: "Create a Terraform module for an AWS S3 bucket with versioning and encryption" — skill should activate
-- Smoke-test near-miss: "Set up a GitHub Actions workflow for a Node.js project" — skill should not activate
-
-- Smoke test:
-  - should trigger: "Debug this Terraform module and plan failure in our AWS stack."
-  - should not trigger: "Diagnose a failing GitHub Actions job in a non-Terraform repo." (→ `github-actions-failure-triage`)
-
 ## Examples
 
 - "Review this Terraform configuration — it has a public S3 bucket and a security group open to 0.0.0.0/0"

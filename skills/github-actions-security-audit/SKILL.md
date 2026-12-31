@@ -1,6 +1,6 @@
 ---
 name: github-actions-security-audit
-description: "Audit GitHub Actions workflows against ten critical CI attack vectors, such as template injection, pwn requests, cache poisoning, impostor action SHAs, secrets dumps, GITHUB_ENV hijacks, write tokens on untrusted triggers, credentials in caches or artifacts, unverified remote fetches, and dependency install scripts in secret-bearing release jobs. Use for a CI security audit or hardening review, not for diagnosing a failing run."
+description: "Use when auditing or hardening GitHub Actions workflows against ten CI risks, including untrusted triggers, token permissions, cache poisoning, secret exposure and release supply-chain attacks. Not for failing-run diagnosis."
 license: GNU GPL v3
 metadata:
   version: 1.1.0 # x-release-please-version
@@ -12,46 +12,21 @@ metadata:
 
 # GitHub Actions security audit
 
-Use this skill when the task is to check a repository's GitHub Actions workflows for the ten critical attack vectors: complete paths from someone with no repository access to stolen secrets, a write token, or a poisoned release. It is a read-first audit. Report findings with evidence; change workflows only when the user asks for fixes.
-
-The checklist borrows the ten-vector selection from StarSling's MIT-licensed `ci-secure` skill ([starslingdev/skills](https://github.com/starslingdev/skills)). It is rewritten here as a manual checklist. Do not install StarSling's skill pack, its scanner, or any third-party runner as part of this audit.
-
 ## Use this skill when
 
-- The user asks whether CI is secure, or wants a GitHub Actions security audit, hardening review, or workflow security check.
-- A release, publish, or deploy workflow holds secrets or write permissions and needs checking before it is trusted.
-- A workflow uses `pull_request_target`, `workflow_run`, `issue_comment`, or another trigger that people outside the team can start.
-- A review of new or changed workflow files should confirm they do not open one of the ten vectors.
+Audit or harden GitHub Actions workflows against the ten CI attack vectors below.
 
 ## Do not use this skill when
 
-- A workflow run, job, or check is failing and the goal is to find out why. Use [`github-actions-failure-triage`](../github-actions-failure-triage/SKILL.md).
-- The goal is to reproduce a failure locally with `act`. Use [`github-actions-local-repro`](../github-actions-local-repro/SKILL.md).
-- The goal is CI speed, cost, or runner choice.
-- The task is general application security, such as auth or request handling. Use [`security-basics`](../security-basics/SKILL.md).
-- The task is triaging leaked secrets found by a scanner. Use [`secret-scan-triage`](../secret-scan-triage/SKILL.md).
-
-## Routing boundary
-
-| Situation | Use this skill? | Route instead |
-| --- | --- | --- |
-| Audit workflows for CI attack vectors or hardening gaps | Yes | - |
-| A run, job, or check is failing | No | [`github-actions-failure-triage`](../github-actions-failure-triage/SKILL.md) |
-| Reproduce a failing job locally with `act` | No | [`github-actions-local-repro`](../github-actions-local-repro/SKILL.md) |
-| Auth, logging, or sensitive-endpoint guardrails in application code | No | [`security-basics`](../security-basics/SKILL.md) |
-| Gitleaks findings or leaked credentials in the repository | No | [`secret-scan-triage`](../secret-scan-triage/SKILL.md) |
-| Integrity manifests for agent plugins and tools | No | [`agent-supply-chain`](../agent-supply-chain/SKILL.md) |
+Use [`github-actions-failure-triage`](../github-actions-failure-triage/SKILL.md) for failing runs or local `act` reproduction, [`security-basics`](../security-basics/SKILL.md) for application controls and [`secret-scan-triage`](../secret-scan-triage/SKILL.md) for scanner alerts. Exclude speed, cost and runner selection.
 
 ## Inputs to gather
 
-- Every workflow under `.github/workflows/`, plus composite actions in the repository and any reusable workflows the repository calls, including those in another repository when they can be read.
-- Which jobs hold secrets other than `GITHUB_TOKEN`, which jobs have write permissions, and which jobs publish or release.
-- The trigger of each workflow, and whether people outside the team can start it.
-- Whether the repository accepts fork pull requests, and whether it runs on GitHub Enterprise Server or a third-party cache backend.
+Inventory `.github/workflows/`, local composite actions and readable external reusable workflows. Record triggers, fork access, token permissions, secrets beyond `GITHUB_TOKEN`, publish jobs, Enterprise Server and third-party caches.
 
 ## First move
 
-List the workflow files and mark every job that holds a secret or a write permission. Those jobs are where a finding matters most, so audit them first, then the rest.
+Audit secret-bearing, write-enabled and release jobs first, then cover the rest.
 
 ## Workflow
 
@@ -81,10 +56,6 @@ List the workflow files and mark every job that holds a secret or a write permis
 - Each of the ten vectors has a recorded result: pass, finding, or not checked.
 - Every finding names the file, line, vector, and the job's secrets or permissions.
 - If fixes were made, the changed workflows pass workflow linting and the affected jobs still behave as intended.
-- Smoke test:
-  - should trigger: "Audit our GitHub Actions workflows for CI security issues, especially the release job."
-  - should not trigger: "The release workflow started failing after a permissions change; find out why." (→ `github-actions-failure-triage`)
-
 ## Examples
 
 - "Check whether our npm publish workflow runs dependency install scripts while `NPM_TOKEN` is in scope."

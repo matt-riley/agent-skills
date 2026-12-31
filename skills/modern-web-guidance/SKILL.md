@@ -12,141 +12,61 @@ metadata:
 
 # Modern Web Guidance
 
-A reference and search tool for modern web platform APIs. Use before implementing any HTML/CSS/JS feature to check whether a standardised, modern pattern exists — web APIs evolve rapidly and training weights contain obsolete patterns.
-
 ## Use this skill when
 
-- Implementing HTML semantics, native overlays (dialogs, popovers), forms, or media elements
-- Writing CSS — cascade management, dark mode, container queries, layout, animations, scroll effects
-- Handling performance concerns — LCP, INP, CLS, image optimisation, code splitting, service workers
-- Implementing accessibility — ARIA patterns, keyboard navigation, live regions, focus management
-- Building forms — autofill, validation, branded selects, payment/sign-in flows
-- Implementing UX patterns — view transitions, scroll-driven animations, carousels, tooltips, drawers
-- Handling browser API questions — passkeys, WebMCP, built-in AI (Chrome APIs), privacy-preserving patterns
-- Adapting web patterns to frameworks (React, Vue, Angular, Svelte)
+Choose modern HTML, CSS, JavaScript, or browser APIs for UI, forms, accessibility, performance, animations, or security, including framework adaptations.
 
 ## Do not use this skill when
 
-- Working on backend code — database SQL, ORMs, Express/Fastify API routes
-- Working on CI/CD — pipelines, Docker, GitHub Actions workflows
-- Writing tooling — ESLint config, Vite/Webpack config, Python/Go scripts
-- Debugging a runtime error — use `systematic-debugging` instead
-- Reviewing an existing UI for concrete visual polish — use [`make-interfaces-feel-better`](../make-interfaces-feel-better/SKILL.md) instead
-- Typing TypeScript API boundaries — use `schema-boundary-typing` instead
-
-## Routing boundary
-
-| Situation | Use this skill? | Route instead |
-|-----------|----------------|---------------|
-| Implement a new UI component in HTML/CSS/JS | ✅ Yes | — |
-| Review an existing UI for concrete visual polish | ❌ No | [`make-interfaces-feel-better`](../make-interfaces-feel-better/SKILL.md) |
-| Debug a runtime CSS/JS error | ❌ No | `systematic-debugging` |
-| Type a TypeScript API edge contract | ❌ No | `schema-boundary-typing` |
-| Audit dead CSS/JS code | ❌ No | `fallow` |
+- Backend, CI/CD, infrastructure, or tooling configuration is the main task.
+- Runtime errors → `systematic-debugging`; dead CSS/JS audits → `fallow`.
+- Existing UI polish → [`make-interfaces-feel-better`](../make-interfaces-feel-better/SKILL.md); TypeScript API contracts → `schema-boundary-typing`.
 
 ## Inputs to gather
 
-**Required before starting**
-
-- The web technology or pattern question to address.
-
-**Helpful if present**
-
-- The existing framework or stack in use.
+Identify the platform decision, framework, and browser support policy.
 
 ## First move
 
-1. Identify the specific web guidance question or decision.
-2. Check the routing boundary to see if a more specific skill applies.
-3. Load the relevant reference file from the Navigation section.
-
-## Navigation
-
-**Static reference files** — consult these first for the most common tasks:
-
-| File | Coverage |
-|------|---------|
-| `references/css.md` | Cascade (`@layer`, `:where()`), dark mode, container queries, `:has()`, anchor positioning, reduced-motion |
-| `references/html.md` | Semantics, resource prioritisation (`fetchpriority`), native dialogs/popovers, `inert`, media elements |
-| `references/accessibility.md` | WCAG 2.2, ARIA patterns, `.visually-hidden`, live regions, focus management, native dialog usage |
-| `references/performance.md` | CWV (LCP/INP/CLS), `content-visibility`, image optimisation, Service Workers (Workbox), code splitting |
-| `references/forms.md` | Autofill, validation timing (`:user-invalid`), branded selects, payment/sign-in/address forms, security |
-
-**Dynamic retrieval** — for UX patterns, animations, passkeys, security, built-in AI, WebMCP, and any topic not covered by the static files:
-
-```sh
-# Step 1: Search with an action-oriented query
-npx -y modern-web-guidance@latest search "<query>"
-# Returns: [{ id, description, category, featuresUsed, tokenCount, similarity }]
-
-# Step 2: Retrieve the guide
-npx -y modern-web-guidance@latest retrieve "<id>"
-```
-
-If `search` returns low-similarity results, use `list` to browse all guides:
-```sh
-npx -y modern-web-guidance@latest list
-```
-
-> Requires Node.js ≥ 20. Works offline after first install (TensorFlow.js local search, no API keys).
-> On Windows: use `npx.cmd` instead of `npx`.
+Before implementing, check the matching static reference below for a modern pattern. For uncovered topics such as UX animations, scroll effects, passkeys, security, privacy, Chrome built-in AI, or WebMCP, search the full guide library.
 
 ## Workflow
 
-1. Pin the exact web platform decision (HTML, CSS, a11y, forms, performance, etc.).
-2. Check routing boundaries so a more specific skill does not own the task.
-3. Load the matching reference (`css`, `html`, `accessibility`, `performance`, `forms`, or dynamic retrieval for niche topics).
-4. Prefer Baseline Widely Available features; call out Newly/Limited Availability with fallbacks.
-5. Adapt guidance to the project's framework and browser policy rather than pasting guide code blindly.
-6. Implement or recommend the modern pattern and note any polyfill or support risk.
-7. Verify with the project's lint/test/browser checks when code changes land.
+Search by action, then retrieve the matching guide. If similarity is low, browse with `list`.
+
+```sh
+npx -y modern-web-guidance@latest search "<query>"
+# Returns: [{ id, description, category, featuresUsed, tokenCount, similarity }]
+npx -y modern-web-guidance@latest retrieve "<id>"
+npx -y modern-web-guidance@latest list
+```
+
+Requires Node.js ≥ 20 (`npx.cmd` on Windows). After first install, TensorFlow.js searches locally offline without API keys.
+
+Adapt the pattern to the framework (React hooks, Vue composables, Angular directives, Svelte) rather than pasting guide code into JSX/SFC templates. Flag support and polyfill risks.
 
 ## Guardrails
 
-**Browser support policy:**
-- All guides assume **Baseline Widely Available** features are safe without fallbacks.
-- For features marked *Newly Available* or *Limited Availability*, follow the fallback recommendations in the guide.
-- If the project defines a custom browser support policy (e.g. "Safari 17.4+", "no polyfills"), apply it over the guide's default recommendations.
-- Proactively suggest documenting a custom policy in `AGENTS.md` if the developer: mentions a restricted runtime (Electron, Tauri), excludes specific browser targets, or expresses hesitation about polyfill complexity.
-
-**Framework adaptation:**
-- Guides are framework-agnostic. Always adapt patterns to the project's framework (React hooks, Vue composables, Angular directives).
-- Do not copy guide code verbatim into JSX/SFC templates without adaptation.
-
-**Never:**
-- Implement an HTML/CSS/JS feature without checking for a modern pattern first.
-- Use `:invalid`/`:valid` for form validation UX — use `:user-invalid`/`:user-valid`.
-- Use `position: absolute; clip: rect(0,0,0,0)` for visually-hidden elements — use the `clip-path: inset(50%)` pattern from `references/accessibility.md`.
-- Assume BEM is required — use `@layer` + `:where()` for cascade management.
+- Project policy (e.g. Safari 17.4+, no polyfills) overrides guide defaults. Otherwise prefer **Baseline Widely Available** without fallbacks; follow guide fallbacks for *Newly Available* or *Limited Availability* features.
+- Suggest documenting policy in `AGENTS.md` for restricted runtimes (Electron, Tauri), excluded browsers, or polyfill concerns.
+- For validation UX use `:user-invalid`/`:user-valid`, never `:invalid`/`:valid`.
+- For visually hidden content use `clip-path: inset(50%)` from `references/accessibility.md`, not `position: absolute; clip: rect(0,0,0,0)`.
+- Manage the cascade with `@layer` + `:where()`; don't assume BEM is required.
 
 ## Validation
 
-- should trigger: "implement a dark mode toggle with system preference detection"
-- should trigger: "build an accessible modal dialog with light dismiss"
-- should trigger: "improve the Largest Contentful Paint score on this page"
-- should trigger: "implement a form with autofill and post-interaction validation"
-- should trigger: "add a scroll-driven progress indicator to this article"
-- should not trigger: "add a GitHub Actions workflow to run tests on push"
-- should not trigger: "fix a TypeScript compiler error in my API type"
-- should not trigger: "write a Terraform module for an S3 bucket"
+Run project lint, tests, and browser checks for code changes. Check trigger coverage for system dark mode, accessible light-dismiss dialogs, LCP, autofill, and scroll progress; exclude GitHub Actions, compiler errors, and Terraform.
 
 ## Examples
 
-**Example 1 — Static reference (common task)**
-> "Style a branded `<select>` element that matches our design system"
-→ Read `references/css.md` → section on selectors/scoping → `appearance: base-select` + `::picker(select)`
+**Branded `<select>`:** see `references/css.md` (selectors/scoping) for `appearance: base-select` + `::picker(select)`.
 
-**Example 2 — Dynamic retrieval (specific UX pattern)**
-> "Animate a dialog sliding in and fading out when it opens/closes"
+**Dialog entry/exit and passkey registration:**
+
 ```sh
 npx -y modern-web-guidance@latest search "animate dialog open close"
 # → id: "animate-to-from-top-layer"
 npx -y modern-web-guidance@latest retrieve "animate-to-from-top-layer"
-```
-
-**Example 3 — Dynamic retrieval (passkeys)**
-> "Implement passkey registration and conditional login"
-```sh
 npx -y modern-web-guidance@latest search "passkey registration"
 # → id: "passkey-registration"
 npx -y modern-web-guidance@latest retrieve "passkey-registration"
@@ -154,11 +74,9 @@ npx -y modern-web-guidance@latest retrieve "passkey-registration"
 
 ## Reference files
 
-
-| [`PROVENANCE.md`](PROVENANCE.md) | Skill provenance, changelog, and authorship |
-- `references/css.md` — CSS cascade, dark mode, container queries, `:has()`, anchor positioning, transitions; merged from upstream guides/css/css.md + guides/css-layout/css-layout.md (GoogleChrome/modern-web-guidance v0.0.169, Apache-2.0)
-- `references/html.md` — HTML semantics, resource prioritisation, native dialogs/popovers, `inert`; from upstream guides/html/html.md
-- `references/accessibility.md` — WCAG 2.2, ARIA, `.visually-hidden`, live regions, focus management; from upstream guides/accessibility/accessibility.md
-- `references/performance.md` — CWV, LCP/INP optimisation, CSS containment, images, Workbox; from upstream guides/performance/performance.md
-- `references/forms.md` — Autofill, validation, branded controls, security patterns; from upstream guides/forms/forms.md
-- Full library of 130+ guides available via `npx modern-web-guidance@latest search/retrieve` — covers UX animations, passkeys, built-in AI, scroll effects, WebMCP, security, privacy
+- `references/css.md` — cascade, dark mode, container queries, `:has()`, anchor positioning, transitions, reduced motion.
+- `references/html.md` — semantics, `fetchpriority`, native dialogs/popovers, `inert`, media.
+- `references/accessibility.md` — WCAG 2.2, ARIA, `.visually-hidden`, keyboard navigation, live regions, focus management.
+- `references/performance.md` — LCP/INP/CLS, `content-visibility`, images, service workers (Workbox), code splitting.
+- `references/forms.md` — autofill, validation timing, branded controls, payment/sign-in/address forms, security.
+- [`PROVENANCE.md`](PROVENANCE.md) — authorship and changelog. Static guides from GoogleChrome/modern-web-guidance v0.0.169 (Apache-2.0); the CSS reference combines styling and layout.
