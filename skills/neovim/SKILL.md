@@ -3,7 +3,7 @@ name: neovim
 description: "Edit, debug, and validate Neovim Lua configurations, and develop, test, and release Neovim Lua plugins. Use for init.lua and plugin-manager work (vim.pack, lazy.nvim), LSP/completion wiring, treesitter, startup behavior, or for building plugins with plenary tests, GitHub Actions CI, vimdoc, and release automation."
 license: GNU GPL v3
 metadata:
-  version: 1.1.1 # x-release-please-version
+  version: 1.2.0 # x-release-please-version
   category: neovim
   audience: general-coding-agent
   maturity: stable
