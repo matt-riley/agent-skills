@@ -37,7 +37,7 @@
   },
   {
     "query": "Reproduce this failing Actions job locally with act before I push again.",
-    "should_trigger": false
+    "should_trigger": true
   },
   {
     "query": "Set up an isolated worktree for CI debugging work.",
@@ -45,6 +45,22 @@
   },
   {
     "query": "Adjudicate the review feedback on PR #90 and push follow-up commits.",
+    "should_trigger": false
+  },
+  {
+    "query": "Use act to re-run the pull_request lint-and-test job against this branch.",
+    "should_trigger": true
+  },
+  {
+    "query": "Locally reproduce this matrix leg of the CI workflow with Docker-backed act.",
+    "should_trigger": true
+  },
+  {
+    "query": "Lint this workflow with action-validator, then run it locally with act before I push another commit.",
+    "should_trigger": true
+  },
+  {
+    "query": "Plan a CircleCI to GitHub Actions migration for the monorepo.",
     "should_trigger": false
   }
 ]

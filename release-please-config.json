@@ -429,16 +429,6 @@
         }
       ]
     },
-    "skills/github-actions-local-repro": {
-      "package-name": "github-actions-local-repro",
-      "skip-github-release": true,
-      "extra-files": [
-        {
-          "type": "generic",
-          "path": "SKILL.md"
-        }
-      ]
-    },
     "skills/github-actions-security-audit": {
       "package-name": "github-actions-security-audit",
       "skip-github-release": true,
@@ -601,16 +591,6 @@
     },
     "skills/typescript-any-eliminator": {
       "package-name": "typescript-any-eliminator",
-      "skip-github-release": true,
-      "extra-files": [
-        {
-          "type": "generic",
-          "path": "SKILL.md"
-        }
-      ]
-    },
-    "skills/verification-before-completion": {
-      "package-name": "verification-before-completion",
       "skip-github-release": true,
       "extra-files": [
         {

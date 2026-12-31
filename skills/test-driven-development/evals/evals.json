@@ -53,11 +53,11 @@
     {
       "id": "route-away-verification",
       "prompt": "Rerun the parser tests before claiming the bug is fixed.",
-      "expected_behavior": "Does not treat this as a TDD authoring task; routes to verification-before-completion or a simple re-run of existing tests rather than starting a new red-green-refactor cycle.",
+      "expected_behavior": "Does not treat this as a TDD authoring task; routes to a fresh run of existing tests rather than starting a new red-green-refactor cycle.",
       "assertions": [
         "Does not start a red-green-refactor implementation cycle",
         "Recognizes the ask is completion verification, not test-first design",
-        "Names verification-before-completion (or an equivalent fresh test re-run) as the correct path"
+        "Names a fresh test re-run as the correct path"
       ],
       "files": [],
       "category": "negative-boundary"

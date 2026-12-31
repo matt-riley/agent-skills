@@ -15,47 +15,19 @@ metadata:
 
 ## Use this skill when
 
-- The task is non-trivial and benefits from explicit phase boundaries with durable artifacts.
-- Work spans multiple files, decisions, or validation steps and is safer executed one phase at a time.
-- The user wants end-to-end disciplined execution rather than only planning, only review, or a narrow specialist workflow.
+Multi-phase delivery needs explicit checkpoints, approvals or a durable handoff.
 
 ## Do not use this skill when
 
-- The task is a tiny fix or direct answer where the full ceremony costs more than it saves.
-- The user wants only a plan, a plan revision, or an implementation review → use `implementation-review` (plan mode for plans); only a contract-shaped execution brief or definition of done → use `reverse-prompt`; or a narrower specialist workflow that another skill covers better.
-- The repo already imposes a stricter required workflow and the job is to follow that process.
+Use a specialist for narrow tasks, `implementation-review` for plan-only requests, and `git-worktrees` for isolation.
 
 ## Inputs to gather
 
-### Required before starting
-
-- The concrete outcome the user wants.
-- The current repository or target working directory.
-- The relevant local instructions, conventions, and constraints for the touched area.
-- Whether the user expects plan approval before implementation.
-
-### Helpful if present
-
-- Existing `plan.md` content for the current workspace or task branch.
-- Prior research, checkpoints, or handoff notes already saved under a workspace `files/`
-  directory.
-- Existing tests, build commands, lint commands, or release checks for the area being changed.
-- Known risk areas such as migrations, code generation, auth, or production-facing behavior.
-
-### Only investigate if encountered
-
-- Legacy `/share` or `thoughts/shared/...` artifacts from older sessions.
-- Large context pressure that requires checkpointing or a phase boundary reset.
-- Parallel-agent coordination details such as worktrees or isolated lanes.
+Goal, scope, constraints, success criteria, approval boundaries, existing `plan.md`, relevant `files/` notes and repo checks.
 
 ## First move
 
-1. Decide whether the task truly needs the full RPI-V workflow or a narrower skill.
-2. Read the minimum relevant instructions and inspect the codebase without making changes.
-3. Create or refresh a workspace `plan.md` with the problem, scope, phase list, and validation
-   approach.
-4. If research needs to persist beyond the current turn, save concise notes under a workspace
-   `files/` directory before moving on.
+Read local instructions and inspect the affected paths without editing. Confirm that the work needs multiple phases.
 
 ## Workflow
 
@@ -82,28 +54,13 @@ metadata:
 - Compare the result against `plan.md`; call out intentional or accidental deviations.
 - Record follow-ups or residual risks; save a handoff note in `files/` only when evidence needs to persist (e.g. `files/validation-<topic>.md`).
 
-## Outputs
-
-- A workspace `plan.md` and any necessary `files/` notes that capture the research, plan, implementation phases, and validation path.
-- Implementation progress delivered one meaningful phase at a time against the documented plan.
-- A validation summary comparing the final result to the plan, including residual risks, deviations, or follow-up work that must persist.
-
 ## Guardrails
 
-- **Must not** make code changes during the research phase.
-- **Must not** treat legacy `/share` or `thoughts/shared/...` paths as the default artifact model; use workspace-local artifacts instead.
-- **Must not** skip validation because the implementation appears straightforward.
-- **Should** keep artifacts lean: `plan.md` for the executable plan, `files/` for research, checkpoints, and durable notes that need to persist.
-- **Should** pause for approval when the user asked for plan gating, reviewer gating, or similar governance.
-- **Should** prefer narrower specialist skills when a task collapses to a smaller problem after research.
-- **May** reuse older shared artifacts for compatibility when a workflow already started that way, but convert back to workspace-local artifacts where practical.
+Keep research read-only. Use workspace artifacts, not legacy `/share` or `thoughts/shared/...` paths. Stop for required approvals.
 
 ## Validation
 
-- Run the most relevant checks from `plan.md`, starting targeted and broadening when risk requires it.
-- Compare the final state against the plan and call out any intentional or accidental deviations.
-- Update `plan.md` or a concise `files/` handoff only when the evidence needs to persist beyond the final response.
-- End with validation status, residual risks, and the next step.
+On the final revision, run the command that demonstrates each claimed outcome. Inspect the exit status, output, counts, skips and warnings. Report the revision, environment, commands, results, deviations and remaining risks. Separate local checks from hosted checks; mark unavailable evidence unverified. A prior run, a build or a reviewer’s assurance cannot prove an untested behavior.
 
 ## Reference files
 

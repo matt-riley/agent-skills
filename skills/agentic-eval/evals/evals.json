@@ -67,10 +67,10 @@
     {
       "id": "agentic-eval-boundary-test-suite",
       "prompt": "Just run our existing pytest suite and tell me if the coverage regressed.",
-      "expected_behavior": "Routes to verification-before-completion (or the existing test workflow) rather than designing a generate-evaluate-refine loop, since running a pre-existing test suite is explicitly out of scope for this skill.",
+      "expected_behavior": "Routes to the existing test workflow rather than designing a generate-evaluate-refine loop, since running a pre-existing test suite is explicitly out of scope for this skill.",
       "assertions": [
         "Does not propose an evaluator-optimizer or reflection loop for a plain test-suite run",
-        "Routes toward verification-before-completion or the project's existing testing workflow instead"
+        "Routes toward the project's existing testing workflow instead"
       ],
       "files": [],
       "category": "negative-boundary"
