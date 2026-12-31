@@ -3,7 +3,7 @@ name: github-actions-security-audit
 description: "Use when auditing or hardening GitHub Actions workflows against ten CI risks, including untrusted triggers, token permissions, cache poisoning, secret exposure and release supply-chain attacks. Not for failing-run diagnosis."
 license: GNU GPL v3
 metadata:
-  version: 1.1.0 # x-release-please-version
+  version: 1.2.0 # x-release-please-version
   category: ci
   audience: general-coding-agent
   maturity: draft

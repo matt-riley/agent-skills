@@ -3,7 +3,7 @@ name: to-issues
 description: "Use when the user wants to turn a plan, spec, PRD, or approved idea into independently grabbable issue-tracker slices, or first needs a PRD synthesized from repository and conversation context for that handoff. Not when repository discovery or a generic handoff artifact is the real need."
 license: GNU GPL v3
 metadata:
-  version: 2.0.1 # x-release-please-version
+  version: 2.1.0 # x-release-please-version
   category: workflow
   audience: general-coding-agent
   maturity: draft
